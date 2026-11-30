@@ -186,13 +186,6 @@ jobs:
       - uses: ./.github/workflows/update-deps
         with:
           list-of-deps: 'libgtk2.0-0t64 libgtk-3-0t64 libgbm-dev libnotify-dev libnss3 libxss1 libasound2t64 libxtst6 xauth xvfb'
-      # Pin Chrome to 157: Chrome 158 crashes Cypress 15.17.0 with "* is not a valid URL"
-      # when opening the second spec (fixed upstream in Cypress 16.3.0). Remove once Cypress
-      # is upgraded to >= 16.3.0. The e2e scripts invoke `cypress run --browser chrome`.
-      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
-        with:
-          chrome-version: '157'
-          install-dependencies: true
       - run: ls test
       - run: bash ./test/e2e-js.sh || exit 1
       - run: bash ./test/e2e-angular.sh || exit 1
