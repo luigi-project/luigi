@@ -19,7 +19,7 @@
     "@luigi-project/core": "^2.27.0",
     "@sap-theming/theming-base-content": "11.22.0",
     "cross-spawn": "7.0.6",
-    "cypress": "15.17.0"
+    "cypress": "15.21.2"
   },
   "devDependencies": {
     "mkdirp": "3.0.1"
