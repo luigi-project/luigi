@@ -58,7 +58,7 @@
     "chokidar-cli": "3.0.0",
     "cli-color": "2.0.4",
     "concurrently": "7.6.0",
-    "cypress": "15.17.0",
+    "cypress": "15.21.2",
     "eslint": "9.39.3",
     "eslint-plugin-svelte": "3.23.0",
     "jest": "30.3.0",
