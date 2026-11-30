@@ -38,4 +38,11 @@ jobs:
             ~/cypress-binary-cache
           key: compat_buildcache-${{ github.ref }}
       - run: cp -r ~/tmp_build/* .
+      # Pin Chrome to 157: Chrome 158 crashes Cypress 15.17.0 with "* is not a valid URL"
+      # when opening the second spec (fixed upstream in Cypress 16.3.0). Remove once Cypress
+      # is upgraded to >= 16.3.0.
+      - uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2
+        with:
+          chrome-version: '157'
+          install-dependencies: true
       - run: bash ./scripts/testCompatibility.sh --tag latest
