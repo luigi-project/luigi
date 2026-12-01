@@ -361,15 +361,13 @@ export const NavigationHelpers = {
    * @returns {boolean} if sideNavAccordionMode is true or false
    */
   getSideNavAccordionMode(selectedNode: Node, luigi: Luigi) {
-    const sideNavAccordionModeOverride = selectedNode?.sideNavAccordionMode || selectedNode?.parent?.sideNavAccordionMode;
+    const sideNavAccordionModeOverride =
+      selectedNode?.sideNavAccordionMode || selectedNode?.parent?.sideNavAccordionMode;
 
     if (typeof sideNavAccordionModeOverride !== 'undefined') {
       return sideNavAccordionModeOverride;
     } else {
-      return GenericHelpers.getConfigBooleanValue(
-        luigi.getConfig(),
-        'navigation.defaults.sideNavAccordionMode'
-      );
+      return GenericHelpers.getConfigBooleanValue(luigi.getConfig(), 'navigation.defaults.sideNavAccordionMode');
     }
   }
 };

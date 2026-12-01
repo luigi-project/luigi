@@ -446,7 +446,10 @@ describe('Navigation-helpers', () => {
         pathSegement: 'mf1'
       };
       let sideNavAccordionMode = NavigationHelpers.getSideNavAccordionMode(selectedNode, luigi);
-      expect(GenericHelpers.getConfigBooleanValue).toHaveBeenCalledWith(luigi.getConfig(), 'navigation.defaults.sideNavAccordionMode');
+      expect(GenericHelpers.getConfigBooleanValue).toHaveBeenCalledWith(
+        luigi.getConfig(),
+        'navigation.defaults.sideNavAccordionMode'
+      );
       expect(sideNavAccordionMode).toEqual(true);
     });
   });

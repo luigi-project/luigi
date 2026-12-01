@@ -634,7 +634,8 @@ export class NavigationService {
     if (selectedNode && typeof selectedNode.sideNavAccordionMode === 'undefined') {
       const vegaSideNav = this.luigi.getConfigValue('settings.sideNav.style') === 'vega';
 
-      selectedNode.sideNavAccordionMode = !vegaSideNav && NavigationHelpers.getSideNavAccordionMode(selectedNode, this.luigi);
+      selectedNode.sideNavAccordionMode =
+        !vegaSideNav && NavigationHelpers.getSideNavAccordionMode(selectedNode, this.luigi);
     }
 
     const children = (await this.getChildren(parentNode, parentNode?.context || {})) || [];
