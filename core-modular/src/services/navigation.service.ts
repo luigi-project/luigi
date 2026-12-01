@@ -631,6 +631,12 @@ export class NavigationService {
       parentNode = [...pathToLeftNavParent].pop();
     }
 
+    if (selectedNode && typeof selectedNode.sideNavAccordionMode === 'undefined') {
+      const vegaSideNav = this.luigi.getConfigValue('settings.sideNav.style') === 'vega';
+
+      selectedNode.sideNavAccordionMode = !vegaSideNav && NavigationHelpers.getSideNavAccordionMode(selectedNode, this.luigi);
+    }
+
     const children = (await this.getChildren(parentNode, parentNode?.context || {})) || [];
     const navData = await this.buildNavItems(children, activeNode, pathData);
 

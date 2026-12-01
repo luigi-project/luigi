@@ -194,6 +194,7 @@ export interface Node {
   pathSegment?: string;
   runTimeErrorHandler?: RunTimeErrorHandler;
   showBreadcrumbs?: boolean;
+  sideNavAccordionMode?: boolean;
   statusBadge?: {
     align: 'left' | 'right';
     label: string;
