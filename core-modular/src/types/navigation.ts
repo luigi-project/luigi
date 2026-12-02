@@ -135,6 +135,7 @@ export interface LeftNavData {
   selectedNode: Node;
   items: NavItem[];
   basePath: string;
+  sideNavAccordionMode?: boolean;
   sideNavFooterText?: string;
   navClick?: (item: NavItem) => Promise<void>;
 }

@@ -360,7 +360,7 @@ export const NavigationHelpers = {
    * @param {Node} selectedNode - selected node to be checked
    * @returns {boolean} if sideNavAccordionMode is true or false
    */
-  getSideNavAccordionMode(selectedNode: Node, luigi: Luigi) {
+  getSideNavAccordionMode(selectedNode: Node | undefined, luigi: Luigi) {
     const sideNavAccordionModeOverride =
       selectedNode?.sideNavAccordionMode || selectedNode?.parent?.sideNavAccordionMode;
 

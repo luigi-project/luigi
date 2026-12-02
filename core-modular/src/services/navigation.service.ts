@@ -631,14 +631,8 @@ export class NavigationService {
       parentNode = [...pathToLeftNavParent].pop();
     }
 
-    if (selectedNode && typeof selectedNode.sideNavAccordionMode === 'undefined') {
-      const vegaSideNav = this.luigi.getConfigValue('settings.sideNav.style') === 'vega';
-
-      selectedNode.sideNavAccordionMode =
-        !vegaSideNav && NavigationHelpers.getSideNavAccordionMode(selectedNode, this.luigi);
-    }
-
     const children = (await this.getChildren(parentNode, parentNode?.context || {})) || [];
+    const vegaSideNav = this.luigi.getConfigValue('settings.sideNav.style') === 'vega';
     const navData = await this.buildNavItems(children, activeNode, pathData);
 
     navItems = navData.items;
@@ -650,6 +644,7 @@ export class NavigationService {
       selectedNode: selectedNode || ({} as Node),
       items: navItems,
       basePath: basePath.replace(/\/\/+/g, '/'),
+      sideNavAccordionMode: !vegaSideNav && NavigationHelpers.getSideNavAccordionMode(selectedNode, this.luigi),
       sideNavFooterText: this.luigi.getConfig().settings?.sideNavFooterText,
       navClick: (item: NavItem) => (item.node ? this.navItemClick(item.node, pathData) : Promise.resolve())
     };
