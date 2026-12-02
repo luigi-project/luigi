@@ -17,7 +17,6 @@ env:
 jobs:
   prepare: 
     uses: ./.github/workflows/prepare.yml
-    secrets: inherit
     permissions:
       actions: write
       contents: read
