@@ -36,7 +36,6 @@ permissions:
 jobs:
   prepare:
     uses: ./.github/workflows/prepare.yml
-    secrets: inherit
     permissions:
       actions: write
       contents: read
@@ -51,6 +50,7 @@ jobs:
       contents: read
       id-token: write
     env:
+      MODE: ${{ inputs.mode }}
       NIGHTLY_VERSION: ${{ inputs.nightly_version }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
@@ -67,7 +67,7 @@ jobs:
       - run: cp -r ~/tmp_build/* .
       - name: Publish
         run: |
-          case "${{ inputs.mode }}" in
+          case "$MODE" in
             stable)                  bash ./scripts/npmPublish.sh ;;
             container)               bash ./scripts/npmPublish.sh luigi-container-release ;;
             headless)                bash ./scripts/npmPublish.sh luigi-headless-release ;;

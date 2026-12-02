@@ -62,6 +62,8 @@ const createContainer = async (
     (lcc as any).viewGroup = node.viewGroup;
     (lcc as any).virtualTree = node.virtualTree || node._virtualTree;
     (lcc as any).virtualTreeRootNode = NavigationHelpers.findVirtualTreeRootNode(node);
+    (lcc as any).luigiMfId = GenericHelpers.getRandomId();
+    (lcc as any).currentNode = node;
     luigi.getEngine()._comm.addListeners(lcc, luigi);
     return lcc;
   } else {
@@ -99,8 +101,9 @@ const createContainer = async (
     setAllowRules(lc, luigi);
     setIframeCreationInterceptor(lc, luigi, node, microFrontendType || 'main');
     setWebcomponentCreationInterceptor(lc, luigi, node, microFrontendType || 'main');
-    luigi.getEngine()._comm.addListeners(lc, luigi);
     (lc as any).luigiMfId = GenericHelpers.getRandomId();
+    (lc as any).currentNode = node;
+    luigi.getEngine()._comm.addListeners(lc, luigi);
     return lc;
   }
 };
@@ -240,6 +243,7 @@ export const UIModule = {
   luigi: undefined as unknown as Luigi,
   modalContainer: [] as any,
   drawerContainer: undefined as any,
+  drawerData: undefined as any,
   init: (luigi: Luigi) => {
     UIModule.navService = serviceRegistry.get(NavigationService);
     UIModule.routingService = serviceRegistry.get(RoutingService);
@@ -275,6 +279,39 @@ export const UIModule = {
 
     if (noScopes || scopes.includes('navigation') || scopes.includes('navigation.nodes')) {
       serviceRegistry.get(NodeDataManagementService).deleteCache();
+    }
+
+    const shouldUpdateLiveLabels =
+      noScopes ||
+      scopes.includes('navigation') ||
+      scopes.includes('navigation.nodes') ||
+      scopes.includes('navigation.viewgroupdata');
+
+    if (shouldUpdateLiveLabels) {
+      const modalService = serviceRegistry.get(ModalService);
+      if (modalService.getModalStackLength()) {
+        UIModule.modalContainer.forEach(async (modal: any, index: number) => {
+          const settings = modalService.getModalSettings(index) as ModalSettings;
+          const node = (modal?.currentNode || { label: settings?.title ?? '' }) as Node;
+          if (settings._liveLabel) {
+            const id = settings._modalId;
+            const title = RoutingHelpers.resolveNodeLabel(node, UIModule.luigi);
+            modalService.updateModalSettings({ title }, index, id);
+            UIModule.luigi.getEngine()._connector?.updateModalSettings(modalService.getModalSettings(index));
+          }
+        });
+      }
+      if (UIModule.drawerContainer && UIModule.drawerData) {
+        const node = UIModule.drawerData.node;
+        const settings = { ...(UIModule.drawerData.settings as DrawerSettings) };
+        if (settings._liveLabel) {
+          const title = RoutingHelpers.resolveNodeLabel(node, UIModule.luigi);
+          if (settings.header && GenericHelpers.isObject(settings.header)) {
+            settings.header.title = title;
+          }
+          UIModule.luigi.getEngine()._connector?.updateModalSettings({ ...settings, ...{ title } });
+        }
+      }
     }
 
     const isViewGroupDataOnly = scopes?.length === 1 && scopes[0] === 'navigation.viewgroupdata';
@@ -456,6 +493,7 @@ export const UIModule = {
         const previousViewUrl = viewGroupContainer.viewurl;
 
         viewGroupContainer.viewStackSize = viewStackSize;
+        (viewGroupContainer as any).currentNode = currentNode;
 
         if (!withoutSync && !preventContextUpdate) {
           viewGroupContainer.style.display = 'block';
@@ -514,6 +552,7 @@ export const UIModule = {
           const newContext = { ...currentNode.context, ...goBackContext };
 
           currentContainer.viewStackSize = viewStackSize;
+          (currentContainer as any).currentNode = currentNode;
 
           if (!preventContextUpdate && currentContainer) {
             currentContainer.updateContext(newContext, { withoutSync });
@@ -552,6 +591,20 @@ export const UIModule = {
     let resolveFn: ((goBackValue?: any) => void) | undefined;
     let onCloseRequestHandler: (() => void) | undefined;
 
+    const completeClose = (updateUrl: boolean, ...args: [goBackValue?: any]) => {
+      if (resolved) return;
+      try {
+        onCloseCallback?.(...args);
+      } finally {
+        resolveFn?.(...args);
+        const showModalPathInUrl =
+          modalSettings.showModalPathInUrl ?? luigi.getConfigValue('routing.showModalPathInUrl');
+        if (updateUrl && showModalPathInUrl && modalService.getModalStackLength() === 0) {
+          routingService.removeModalDataFromUrl(true);
+        }
+      }
+    };
+
     const onCloseRequest = () => {
       return new Promise<void>((resolve) => {
         resolveFn = (goBackValue?: any) => {
@@ -566,33 +619,24 @@ export const UIModule = {
         };
 
         onCloseRequestHandler = async () => {
+          if (resolved) return;
           try {
             await dirtyStatusService.getUnsavedChangesModalPromise(lc);
           } catch (e) {
             return;
           }
-          resolveFn && resolveFn();
-          const showModalPathInUrl =
-            modalSettings.showModalPathInUrl ?? luigi.getConfigValue('routing.showModalPathInUrl');
-          if (showModalPathInUrl && modalService.getModalStackLength() === 0) {
-            routingService.removeModalDataFromUrl(true);
-          }
+          completeClose(true);
         };
 
         const onGoBackRequestHandler = async (event: any) => {
+          if (resolved) return;
           try {
             await dirtyStatusService.getUnsavedChangesModalPromise(lc);
           } catch (e) {
             return;
           }
           const goBackContext = event?.detail || event?.payload;
-          onCloseCallback?.(goBackContext);
-          resolveFn && resolveFn(goBackContext);
-          const showModalPathInUrl =
-            modalSettings.showModalPathInUrl ?? luigi.getConfigValue('routing.showModalPathInUrl');
-          if (showModalPathInUrl && modalService.getModalStackLength() === 0) {
-            routingService.removeModalDataFromUrl(true);
-          }
+          completeClose(true, goBackContext);
         };
 
         lc.addEventListener(Events.CLOSE_CURRENT_MODAL_REQUEST, onCloseRequestHandler);
@@ -602,14 +646,18 @@ export const UIModule = {
 
     const closePromise = onCloseRequest();
 
+    modalSettings._modalIndex = modalService.getModalStackLength();
+
     const modalPromiseObj: ModalPromiseObject = {
       closePromise,
       resolveFn,
       onCloseRequestHandler,
       onInternalClose: () => {
+        if (resolved) return;
         try {
           dirtyStatusService.clearDirtyState(lc);
-          modalPromiseObj.resolveFn && modalPromiseObj.resolveFn();
+          // Routing already changed the URL; only notify and resolve here.
+          completeClose(false);
         } catch (e) {
           console.warn('onInternalClose failed', e);
         }
@@ -623,18 +671,13 @@ export const UIModule = {
       lc,
       modalSettings,
       async () => {
+        if (resolved) return;
         try {
           await dirtyStatusService.getUnsavedChangesModalPromise(lc);
         } catch (e) {
           return;
         }
-        onCloseCallback?.();
-        resolveFn && resolveFn();
-        const showModalPathInUrl =
-          modalSettings.showModalPathInUrl ?? luigi.getConfigValue('routing.showModalPathInUrl');
-        if (showModalPathInUrl && modalService.getModalStackLength() === 0) {
-          routingService.removeModalDataFromUrl(true);
-        }
+        completeClose(true);
       },
       () => closePromise
     );
@@ -679,6 +722,7 @@ export const UIModule = {
 
     const lc = await createContainer(node, luigi, luigiParams, 'drawer');
     UIModule.drawerContainer = lc;
+    UIModule.drawerData = { node, settings: drawerSettings };
 
     let resolved = false;
     let resolveFn: ((goBackValue?: any) => void) | undefined;
@@ -700,6 +744,7 @@ export const UIModule = {
           return;
         }
         UIModule.drawerContainer = undefined;
+        UIModule.drawerData = undefined;
         dirtyStatusService.clearDirtyState(lc);
         resolveFn && resolveFn();
       };
@@ -730,6 +775,7 @@ export const UIModule = {
         }
         onCloseCallback?.();
         UIModule.drawerContainer = undefined;
+        UIModule.drawerData = undefined;
         dirtyStatusService.clearDirtyState(lc);
         resolveFn && resolveFn();
       },

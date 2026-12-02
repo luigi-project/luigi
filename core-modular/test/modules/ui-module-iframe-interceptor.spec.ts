@@ -19,6 +19,7 @@ jest.mock('../../src/services/node-data-management.service', () => ({ NodeDataMa
 jest.mock('../../src/utilities/helpers/routing-helpers', () => ({
   RoutingHelpers: {
     substituteViewUrl: jest.fn().mockReturnValue('http://localhost/mfe'),
+    getNodeLabel: jest.fn().mockReturnValue(''),
     checkWCUrl: jest.fn().mockReturnValue(true)
   }
 }));
@@ -68,7 +69,11 @@ describe('UIModule - iframeCreationInterceptor', () => {
     };
 
     const mockViewUrlDecoratorSvc = { applyDecorators: jest.fn().mockImplementation((url: string) => url) };
-    const mockModalService = { registerModal: jest.fn(), getModalSettings: jest.fn().mockReturnValue({}) };
+    const mockModalService = {
+      registerModal: jest.fn(),
+      getModalSettings: jest.fn().mockReturnValue({}),
+      getModalStackLength: jest.fn().mockReturnValue(0)
+    };
     const mockDirtyStatusService = { shouldShowUnsavedChangesModal: jest.fn().mockReturnValue(false) };
     const mockNavigationService = {
       clearGoBackContext: jest.fn(),
@@ -86,6 +91,28 @@ describe('UIModule - iframeCreationInterceptor', () => {
     UIModule.modalContainer = [];
     UIModule.drawerContainer = undefined;
     (UIModule as any).navService = mockNavigationService;
+  });
+
+  it.each([
+    ['iframe', {}],
+    ['webcomponent', { webcomponent: true }],
+    ['compound', { compound: { children: [] } }]
+  ])('sets the %s node and sender id before registering listeners', async (type, options) => {
+    const node = { viewUrl: 'http://localhost/mfe', ...options } as any;
+    const engine = mockLuigi.getEngine();
+    mockLuigi.getEngine = () => engine;
+    engine._comm.addListeners.mockImplementation((container: any) => {
+      expect(container.currentNode).toBe(node);
+      expect(container.luigiMfId).toBe('random-id');
+    });
+
+    await UIModule.updateMainContent(node, mockLuigi, {});
+
+    expect(engine._comm.addListeners).toHaveBeenCalledTimes(1);
+    const container = containerWrapper.firstElementChild as any;
+    expect(container.tagName).toBe(type === 'compound' ? 'LUIGI-COMPOUND-CONTAINER' : 'LUIGI-CONTAINER');
+    expect(container.currentNode).toBe(node);
+    expect(container.luigiMfId).toBe('random-id');
   });
 
   it('should set iframeCreationInterceptor on container when configured', async () => {

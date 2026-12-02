@@ -14,10 +14,10 @@
     "fundamental-styles": "0.26.5"
   },
   "devDependencies": {
-    "cross-spawn": "7.0.6",
-    "cypress": "15.17.0"
+    "cypress": "15.21.2"
   },
   "overrides": {
-    "qs": "^6.15.2"
+    "qs": "^6.15.2",
+    "cross-spawn": "7.1.2"
   }
 }
