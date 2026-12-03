@@ -18,13 +18,13 @@
     "@luigi-project/container": "^1.7.6",
     "@luigi-project/core": "^2.27.0",
     "@sap-theming/theming-base-content": "11.22.0",
-    "cross-spawn": "7.0.6",
-    "cypress": "15.17.0"
+    "cypress": "15.21.2"
   },
   "devDependencies": {
     "mkdirp": "3.0.1"
   },
   "overrides": {
-    "qs": "^6.15.2"
+    "qs": "^6.15.2",
+    "cross-spawn": "7.1.2"
   }
 }

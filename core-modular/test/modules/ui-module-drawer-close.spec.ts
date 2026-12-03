@@ -69,6 +69,7 @@ describe('UIModule.openDrawer close callbacks', () => {
   beforeEach(() => {
     originalNavService = UIModule.navService;
     UIModule.drawerContainer = undefined;
+    UIModule.drawerData = undefined;
     connector = { renderDrawer: jest.fn(), showLoadingIndicator: jest.fn() };
     luigi = {
       getConfigValue: jest.fn(),
@@ -102,6 +103,7 @@ describe('UIModule.openDrawer close callbacks', () => {
     jest.restoreAllMocks();
     jest.useRealTimers();
     UIModule.drawerContainer = undefined;
+    UIModule.drawerData = undefined;
     UIModule.navService = originalNavService;
     document
       .querySelectorAll('.lui-drawer, .luigi-alert--overlay')
@@ -154,6 +156,7 @@ describe('UIModule.openDrawer close callbacks', () => {
         expect(callback).toHaveBeenCalledWith();
       }
       expect(UIModule.drawerContainer).toBeUndefined();
+      expect(UIModule.drawerData).toBeUndefined();
       expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
       expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledWith(
         container,
@@ -203,6 +206,7 @@ describe('UIModule.openDrawer close callbacks', () => {
     await expect(closeViaX()).rejects.toThrow(error);
     await closePromise;
     expect(UIModule.drawerContainer).toBeUndefined();
+    expect(UIModule.drawerData).toBeUndefined();
     expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledWith(container);
     await closeViaX();
     expect(callback).toHaveBeenCalledTimes(1);
@@ -250,11 +254,14 @@ describe('UIModule.openDrawer close callbacks', () => {
   it('does not clear the reference to a newer drawer when an older one closes', async () => {
     await openDrawer();
     const newerContainer = document.createElement('div');
+    const newerDrawerData = { node: { viewUrl: '/newer-drawer.html' }, settings: {} };
     UIModule.drawerContainer = newerContainer;
+    UIModule.drawerData = newerDrawerData;
     await closeViaX();
     await closePromise;
 
     expect(UIModule.drawerContainer).toBe(newerContainer);
+    expect(UIModule.drawerData).toBe(newerDrawerData);
     expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledWith(container);
   });
 
