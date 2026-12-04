@@ -61,7 +61,7 @@ describe('UIModule.updateMainContent - withoutSync', () => {
     const mockNavigationService = {
       clearGoBackContext: jest.fn(),
       getPreservedViewsLength: jest.fn().mockReturnValue(0),
-      getGoBackContext: jest.fn().mockResolvedValue(null)
+      getGoBackContext: jest.fn().mockReturnValue(null)
     };
 
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
@@ -96,7 +96,7 @@ describe('UIModule.updateMainContent - withoutSync', () => {
 
     expect(containerWrapper.contains(existingContainer)).toBe(true);
     expect(existingContainer.style.display).toBe('none');
-    expect((existingContainer as any)._luigiPreserved).toBe(false);
+    expect((existingContainer as any)._luigiPreserved).toBe(true);
   });
 
   it('should not update viewurl property when withoutSync is true', async () => {

@@ -77,14 +77,8 @@ export class RoutingService {
         if (this.getNavigationService().isValidBackRoute(routeInfo?.path) && !hasBackContext && !preserveView) {
           this.dirtyStatusService ??= serviceRegistry.get(DirtyStatusService);
 
-          // pretend the url hasn't been changed by browser default behaviour
-          const oldUrl = this.dirtyStatusService.unsavedChanges.persistUrl;
-          const newUrl = `${window.location.origin}/#/${GenericHelpers.trimLeadingSlash(routeInfo?.path)}`;
-
-          oldUrl && history.pushState(null, '', oldUrl);
           try {
             await this.dirtyStatusService.getUnsavedChangesModalPromise();
-            history.pushState(null, '', newUrl);
           } catch (e) {
             return;
           }
@@ -111,14 +105,8 @@ export class RoutingService {
         if (this.getNavigationService().isValidBackRoute(routeInfo?.path) && !(ev as any)?.detail) {
           this.dirtyStatusService ??= serviceRegistry.get(DirtyStatusService);
 
-          // pretend the url hasn't been changed by browser default behaviour
-          const oldUrl = this.dirtyStatusService.unsavedChanges.persistUrl;
-          const newUrl = `${window.location.origin}/${GenericHelpers.trimLeadingSlash(routeInfo?.path)}`;
-
-          oldUrl && history.pushState(null, '', oldUrl);
           try {
             await this.dirtyStatusService.getUnsavedChangesModalPromise();
-            history.pushState(null, '', newUrl);
           } catch (e) {
             return;
           }

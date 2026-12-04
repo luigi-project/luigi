@@ -77,7 +77,7 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
     const mockNavigationService = {
       clearGoBackContext: jest.fn(),
       getPreservedViewsLength: jest.fn().mockResolvedValue(0),
-      getGoBackContext: jest.fn().mockResolvedValue(null)
+      getGoBackContext: jest.fn().mockReturnValue(null)
     };
 
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
@@ -114,7 +114,7 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
 
     await UIModule.updateMainContent(targetNode, mockLuigi, {}, false, true);
 
-    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
     expect(containerWrapper.children.length).toBe(1);
     expect(existingContainer.viewurl).toBe('/withoptions.html');
   });
@@ -168,9 +168,9 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
 
     await UIModule.updateMainContent(targetNode, mockLuigi, {}, false, false);
 
-    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
     expect(containerWrapper.children.length).toBe(1);
-    expect(existingContainer.updateContext).not.toHaveBeenCalled();
+    expect(existingContainer.updateContext).toHaveBeenCalledWith({ updated: true }, { withoutSync: false });
   });
 
   it('should not match container when node is webcomponent even with preventContextUpdate', async () => {
@@ -229,8 +229,8 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
     await UIModule.updateMainContent(targetNode, mockLuigi, {}, false, false);
 
     expect(containerWrapper.contains(existingContainer)).toBe(true);
-    expect(containerWrapper.children.length).toBe(1);
-    expect(existingContainer.updateContext).toHaveBeenCalledWith({ foo: 'bar', updated: true }, { withoutSync: false });
+    expect(containerWrapper.children.length).toBe(2);
+    expect(existingContainer.updateContext).not.toHaveBeenCalled();
   });
 
   it('should remove container and create new one when preserveView is set to false, view groups match and element is not preserved', async () => {
@@ -241,8 +241,8 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
 
     await UIModule.updateMainContent(targetNode, mockLuigi, {}, false, false);
 
-    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
     expect(containerWrapper.children.length).toBe(1);
-    expect(existingContainer.updateContext).not.toHaveBeenCalled();
+    expect(existingContainer.updateContext).toHaveBeenCalledWith({ updated: true }, { withoutSync: false });
   });
 });

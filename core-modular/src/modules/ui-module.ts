@@ -427,81 +427,66 @@ export const UIModule = {
             )
         : '';
 
-      [...containerWrapper.childNodes]
-        .filter((element: any) => element.tagName?.indexOf('LUIGI-') === 0)
-        .forEach((element: any, index: number) => {
-          if (withoutSync) {
-            currentContainer = element;
-          }
+      [...containerWrapper.childNodes].forEach((element: any) => {
+        if (element.tagName?.indexOf('LUIGI-') !== 0) return;
 
-          if (element.viewGroup && currentNode.viewGroup !== element.viewGroup) {
-            if (!withoutSync) {
-              (element as any)._luigiActiveContainer = false;
-              element.style.display = 'none';
-              const vgSettings = luigi.getConfigValue('navigation.viewGroupSettings')?.[element.viewGroup];
-              if (vgSettings?.preloadUrl) {
-                element.viewurl = vgSettings.preloadUrl;
-                element.context = {};
-                element.nodeParams = {};
-                element.pathParams = {};
-              }
-            }
-          } else if (element.webcomponent || (!preserveView && currentNode.viewGroup === element.viewGroup)) {
-            if (!withoutSync) {
-              if ((element as any)._luigiPreserved && hasBackContext) {
-                (element as any)._luigiActiveContainer = true;
-                element.style.display = 'block';
-                if (!viewGroupContainer) {
-                  viewGroupContainer = element;
-                }
-              } else {
-                element.remove();
-              }
-            } else {
-              if (!viewGroupContainer) {
-                viewGroupContainer = currentContainer;
-              }
-            }
-          } else {
-            if (
-              withoutSync ||
-              element.viewGroup ||
-              (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)
-            ) {
-              if (!preserveView && viewStackSize === index) {
-                (element as any)._luigiPreserved = hasBackContext;
-                (element as any)._luigiActiveContainer = true;
-                element.style.display = 'block';
-                if (!viewGroupContainer) {
-                  viewGroupContainer = element;
-                }
-              } else {
-                (element as any)._luigiPreserved = !hasBackContext;
-                (element as any)._luigiActiveContainer = false;
-                element.style.display = 'none';
-              }
-            } else if (
-              !currentNode.viewGroup &&
-              !currentNode.isolateView &&
-              !currentNode.webcomponent &&
-              element.viewurl &&
-              (preventContextUpdate || (resolvedViewUrl && GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)))
-            ) {
-              (element as any)._luigiPreserved = false;
-              (element as any)._luigiActiveContainer = true;
-              element.style.display = 'block';
-              viewGroupContainer = element;
-            } else {
-              if (preserveView) {
-                (element as any)._luigiPreserved = true;
-                (element as any)._luigiActiveContainer = false;
-                element.style.display = 'none';
-              } else if (!withoutSync && !(element as any)._luigiPreserved) {
-                element.remove();
-              }
+        (element as any)._luigiActiveContainer = false;
+
+        if (withoutSync) {
+          currentContainer = element;
+        }
+
+        if (element.viewGroup && currentNode.viewGroup !== element.viewGroup) {
+          if (!withoutSync) {
+            element.style.display = 'none';
+            const vgSettings = luigi.getConfigValue('navigation.viewGroupSettings')?.[element.viewGroup];
+            if (vgSettings?.preloadUrl) {
+              element.viewurl = vgSettings.preloadUrl;
+              element.context = {};
+              element.nodeParams = {};
+              element.pathParams = {};
             }
           }
-        });
+        } else if (element.webcomponent) {
+          if (!withoutSync && !(element as any)._luigiPreserved) {
+            element.remove();
+          }
+        } else {
+          if (
+            withoutSync ||
+            element.viewGroup ||
+            (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)
+          ) {
+            if (preserveView || ((element as any)._luigiPreserved && viewStackSize)) {
+              (element as any)._luigiPreserved = !hasBackContext;
+              element.style.display = 'none';
+            } else {
+              (element as any)._luigiPreserved = hasBackContext;
+              element.style.display = 'block';
+              if (!hasBackContext || GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)) {
+                viewGroupContainer = element;
+              }
+            }
+          } else if (
+            !currentNode.viewGroup &&
+            !currentNode.isolateView &&
+            !currentNode.webcomponent &&
+            element.viewurl &&
+            (preventContextUpdate || (resolvedViewUrl && GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)))
+          ) {
+            (element as any)._luigiPreserved = false;
+            element.style.display = 'block';
+            viewGroupContainer = element;
+          } else {
+            if (preserveView) {
+              (element as any)._luigiPreserved = true;
+              element.style.display = 'none';
+            } else if (!withoutSync && !(element as any)._luigiPreserved) {
+              element.remove();
+            }
+          }
+        }
+      });
 
       if (viewGroupContainer && viewGroupContainer._luigiPreloading) {
         viewGroupContainer._luigiPreloading = false;
@@ -512,6 +497,7 @@ export const UIModule = {
         const previousViewUrl = viewGroupContainer.viewurl;
 
         viewGroupContainer.viewStackSize = viewStackSize;
+        (viewGroupContainer as any)._luigiActiveContainer = true;
         (viewGroupContainer as any).currentNode = currentNode;
 
         if (!withoutSync && !preventContextUpdate) {
@@ -561,9 +547,7 @@ export const UIModule = {
           const connector = luigi.getEngine()._connector;
 
           (container as any).viewStackSize = viewStackSize;
-          if (viewStackSize) {
-            (container as any)._luigiActiveContainer = true;
-          }
+          (container as any)._luigiActiveContainer = true;
           containerWrapper?.appendChild(container);
 
           if (currentNode.loadingIndicator?.enabled !== false) {
@@ -574,6 +558,7 @@ export const UIModule = {
           const newContext = { ...currentNode.context, ...goBackContext };
 
           currentContainer.viewStackSize = viewStackSize;
+          (currentContainer as any)._luigiActiveContainer = true;
           (currentContainer as any).currentNode = currentNode;
 
           if (!preventContextUpdate && currentContainer) {
@@ -584,20 +569,14 @@ export const UIModule = {
       }
 
       const childNodes = [...containerWrapper.childNodes].filter(
-        (child: any) => child.tagName?.startsWith('LUIGI-') && !child._luigiPreloadCreatedAt
+        (child: any) => child.tagName?.startsWith('LUIGI-') && !child._luigiPreloadCreatedAt && !child._luigiActiveContainer
       );
 
-      if (childNodes.length > 1) {
+      if (childNodes.length) {
         const lastItem: any = childNodes.at(-1);
 
-        if (hasBackContext) {
-          if ((!viewStackSize && lastItem?._luigiPreserved) || lastItem?.style?.display === 'none') {
-            lastItem.remove();
-          }
-        } else {
-          if (!lastItem?._luigiActiveContainer && lastItem?.style?.display === 'none') {
-            lastItem.remove();
-          }
+        if (lastItem?.style?.display === 'block') {
+          lastItem.remove();
         }
       }
 
