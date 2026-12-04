@@ -3,8 +3,21 @@ import type { Luigi } from '../../../src/core-api/luigi';
 import { FeatureToggles } from '../../../src/core-api/feature-toggles';
 import type { Node, PathData } from '../../../src/types/navigation';
 import { AuthHelpers } from '../../../src/utilities/helpers/auth-helpers';
+import { GenericHelpers } from '../../../src/utilities/helpers/generic-helpers';
 
 describe('Navigation-helpers', () => {
+  let luigi: any = {};
+
+  beforeEach(() => {
+    luigi = {
+      config: {},
+      engine: {},
+      getConfig: () => ({ routing: { contentViewParamPrefix: '~' } }),
+      getEngine: () => ({}),
+      setConfig: () => {}
+    } as unknown as Luigi;
+  });
+
   it.each([
     { input: null, output: null },
     { input: '/some/path', output: 'some/path' },
@@ -398,6 +411,46 @@ describe('Navigation-helpers', () => {
       NavigationHelpers.openExternalLink({ url: 'https://example.com/:id', sameWindow: false });
 
       expect(windowOpenSpy).toHaveBeenCalledWith('https://example.com/:id', '_blank', 'noopener noreferrer');
+    });
+  });
+
+  describe('getSideNavAccordionMode', () => {
+    beforeEach(() => {
+      jest.spyOn(GenericHelpers, 'getConfigBooleanValue').mockClear().mockReturnValue(true);
+    });
+
+    it('sideNavAccordionMode defined on selectedNode', () => {
+      let selectedNode: any = {
+        pathSegement: 'mf1',
+        sideNavAccordionMode: true
+      };
+      let sideNavAccordionMode = NavigationHelpers.getSideNavAccordionMode(selectedNode, luigi);
+      expect(GenericHelpers.getConfigBooleanValue).not.toHaveBeenCalled();
+      expect(sideNavAccordionMode).toEqual(true);
+    });
+
+    it('sideNavAccordionMode defined on parent', () => {
+      let selectedNode: any = {
+        pathSegement: 'mf1',
+        parent: {
+          sideNavAccordionMode: true
+        }
+      };
+      let sideNavAccordionMode = NavigationHelpers.getSideNavAccordionMode(selectedNode, luigi);
+      expect(GenericHelpers.getConfigBooleanValue).not.toHaveBeenCalled();
+      expect(sideNavAccordionMode).toEqual(true);
+    });
+
+    it('sideNavAccordionMode defined by default', () => {
+      let selectedNode: any = {
+        pathSegement: 'mf1'
+      };
+      let sideNavAccordionMode = NavigationHelpers.getSideNavAccordionMode(selectedNode, luigi);
+      expect(GenericHelpers.getConfigBooleanValue).toHaveBeenCalledWith(
+        luigi.getConfig(),
+        'navigation.defaults.sideNavAccordionMode'
+      );
+      expect(sideNavAccordionMode).toEqual(true);
     });
   });
 });

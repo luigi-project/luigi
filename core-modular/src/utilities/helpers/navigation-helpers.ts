@@ -353,5 +353,21 @@ export const NavigationHelpers = {
         }
       }
     }
+  },
+
+  /**
+   * Returns if sideNavAccordionMode is true or false
+   * @param {Node} selectedNode - selected node to be checked
+   * @returns {boolean} if sideNavAccordionMode is true or false
+   */
+  getSideNavAccordionMode(selectedNode: Node | undefined, luigi: Luigi) {
+    const sideNavAccordionModeOverride =
+      selectedNode?.sideNavAccordionMode || selectedNode?.parent?.sideNavAccordionMode;
+
+    if (typeof sideNavAccordionModeOverride !== 'undefined') {
+      return sideNavAccordionModeOverride;
+    } else {
+      return GenericHelpers.getConfigBooleanValue(luigi.getConfig(), 'navigation.defaults.sideNavAccordionMode');
+    }
   }
 };

@@ -135,6 +135,7 @@ export interface LeftNavData {
   selectedNode: Node;
   items: NavItem[];
   basePath: string;
+  sideNavAccordionMode?: boolean;
   sideNavFooterText?: string;
   navClick?: (item: NavItem) => Promise<void>;
 }
@@ -194,6 +195,7 @@ export interface Node {
   pathSegment?: string;
   runTimeErrorHandler?: RunTimeErrorHandler;
   showBreadcrumbs?: boolean;
+  sideNavAccordionMode?: boolean;
   statusBadge?: {
     align: 'left' | 'right';
     label: string;
