@@ -86,7 +86,7 @@ describe('UIModule.updateMainContent - dialog containers', () => {
     const mockNavigationService = {
       clearGoBackContext: jest.fn(),
       getPreservedViewsLength: jest.fn().mockResolvedValue(0),
-      getGoBackContext: jest.fn().mockResolvedValue(null)
+      getGoBackContext: jest.fn().mockReturnValue(null)
     };
 
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
