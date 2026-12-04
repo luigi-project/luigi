@@ -569,7 +569,8 @@ export const UIModule = {
       }
 
       const childNodes = [...containerWrapper.childNodes].filter(
-        (child: any) => child.tagName?.startsWith('LUIGI-') && !child._luigiPreloadCreatedAt && !child._luigiActiveContainer
+        (child: any) =>
+          child.tagName?.startsWith('LUIGI-') && !child._luigiPreloadCreatedAt && !child._luigiActiveContainer
       );
 
       if (childNodes.length) {
