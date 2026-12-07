@@ -19,7 +19,6 @@
     "mock-local-storage": "1.1.24",
     "node-fetch": "2.6.7",
     "rollup": "4.60.1",
-    "rollup-plugin-copy": "3.5.0",
     "rollup-plugin-postcss": "4.0.2",
     "rollup-plugin-svelte": "7.2.3",
     "sass": "1.85.1",

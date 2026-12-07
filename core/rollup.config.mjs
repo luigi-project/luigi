@@ -4,11 +4,25 @@ import resolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
 import autoPreprocess from 'svelte-preprocess';
 import postcss from 'rollup-plugin-postcss';
-import copy from 'rollup-plugin-copy';
 import * as csstree from 'css-tree';
 import * as fs from 'fs';
 
 const production = !process.env.ROLLUP_WATCH;
+
+const THEMING_FONTS_BASE = 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib';
+
+const copyAssets = {
+  name: 'copy-assets',
+  buildEnd() {
+    const themes = ['baseTheme', 'sap_horizon', 'sap_fiori_3'];
+    for (const theme of themes) {
+      const src = `${THEMING_FONTS_BASE}/${theme}/fonts`;
+      if (fs.existsSync(src)) {
+        fs.cpSync(src, `public/${theme}/fonts`, { recursive: true });
+      }
+    }
+  }
+};
 
 // Removes the `--sapThemeMetaData-Base-baseLib:{...json...};` custom property
 // declaration. Its value is a JSON object literal whose nested braces are not
@@ -182,22 +196,7 @@ export default [
         dedupe: ['svelte']
       }),
       commonjs(),
-      copy({
-        targets: [
-          {
-            src: 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib/baseTheme/fonts/*',
-            dest: 'public/baseTheme/fonts'
-          },
-          {
-            src: 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib/sap_horizon/fonts/*',
-            dest: 'public/sap_horizon/fonts'
-          },
-          {
-            src: 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib/sap_fiori_3/fonts/*',
-            dest: 'public/sap_fiori_3/fonts'
-          }
-        ]
-      }),
+      copyAssets,
       production && terser({
         mangle: {
           reserved: ['$']
