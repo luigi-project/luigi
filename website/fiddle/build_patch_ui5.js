@@ -1,6 +1,5 @@
 console.log('Patching luigi core js');
 
-const replace = require('replace-in-file');
 const fs = require('fs');
 const fse = require('fs-extra');
 const path = require('path');
@@ -20,6 +19,19 @@ const walk = function(dir) {
     }
   });
   return results;
+};
+
+// Apply a list of {from (global regex), to} replacements to a single file,
+// writing back only if something changed.
+const applyReplacements = (file, replacements) => {
+  let content = fs.readFileSync(file, 'utf8');
+  const original = content;
+  replacements.forEach(({ from, to }) => {
+    content = content.replace(from, to);
+  });
+  if (content !== original) {
+    fs.writeFileSync(file, content);
+  }
 };
 
 const copyDirectory = (from, to, replace) => {
@@ -42,22 +54,11 @@ const copyDirectory = (from, to, replace) => {
 const replacePath = directory => {
   const allFiles = walk(directory).filter(file => file.endsWith('.js'));
   allFiles.forEach(file => {
-    replace.sync({
-      files: file,
-      from: /@ui5\//g,
-      to: '/vendor/ui5/'
-    });
-    replace.sync({
-      files: file,
-      from: /dist\//g,
-      to: ''
-    });
-
-    replace.sync({
-      files: file,
-      from: /"lit-html\//g,
-      to: '"/vendor/lit-html/'
-    });
+    applyReplacements(file, [
+      { from: /@ui5\//g, to: '/vendor/ui5/' },
+      { from: /dist\//g, to: '' },
+      { from: /"lit-html\//g, to: '"/vendor/lit-html/' }
+    ]);
   });
 };
 

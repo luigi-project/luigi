@@ -3,8 +3,8 @@
   "private": true,
   "scripts": {
     "start": "npm run dev",
-    "build": "node patch.js && node build_patch_ui5.js && cross-env NODE_ENV=production webpack",
-    "dev": "node patch.js && node build_patch_ui5.js && concurrently -k \"webpack --watch\" \"node ../../scripts/tools/simple-server/cli.mjs public --port 3000 --proxy /luigi-cdn=https://www.unpkg.com/@luigi-project\""
+    "build": "node build_patch_ui5.js && cross-env NODE_ENV=production webpack",
+    "dev": "node build_patch_ui5.js && concurrently -k \"webpack --watch\" \"node ../../scripts/tools/simple-server/cli.mjs public --port 3000 --proxy /luigi-cdn=https://www.unpkg.com/@luigi-project\""
   },
   "dependencies": {
     "@luigi-project/client": "^2.32.0",
@@ -25,7 +25,6 @@
     "cross-env": "7.0.3",
     "css-loader": "6.11.0",
     "mini-css-extract-plugin": "2.10.1",
-    "replace-in-file": "7.2.0",
     "style-loader": "3.3.4",
     "svelte": "5.55.7",
     "svelte-loader": "3.2.4",
