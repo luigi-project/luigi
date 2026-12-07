@@ -4,10 +4,10 @@ const fs = require('fs');
 const fse = require('fs-extra');
 const path = require('path');
 
-const walk = function(dir) {
+const walk = function (dir) {
   let results = [];
   const list = fs.readdirSync(dir);
-  list.forEach(function(file) {
+  list.forEach(function (file) {
     file = dir + '/' + file;
     const stat = fs.statSync(file);
     if (stat && stat.isDirectory()) {
@@ -39,7 +39,7 @@ const copyDirectory = (from, to, replace) => {
     return;
   }
 
-  fse.copySync(from, to, { overwrite: true }, function(err) {
+  fse.copySync(from, to, { overwrite: true }, function (err) {
     if (err) {
       console.error(err);
     } else {
@@ -51,9 +51,9 @@ const copyDirectory = (from, to, replace) => {
   }
 };
 
-const replacePath = directory => {
-  const allFiles = walk(directory).filter(file => file.endsWith('.js'));
-  allFiles.forEach(file => {
+const replacePath = (directory) => {
+  const allFiles = walk(directory).filter((file) => file.endsWith('.js'));
+  allFiles.forEach((file) => {
     applyReplacements(file, [
       { from: /@ui5\//g, to: '/vendor/ui5/' },
       { from: /dist\//g, to: '' },
