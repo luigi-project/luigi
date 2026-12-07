@@ -52,9 +52,9 @@
     "@stylistic/eslint-plugin": "2.13.0",
     "@tsconfig/svelte": "5.0.0",
     "@types/jest": "29.5.14",
-    "@typescript-eslint/eslint-plugin": "8.56.1",
-    "@typescript-eslint/parser": "8.56.1",
-    "@typescript-eslint/typescript-estree": "8.56.1",
+    "@typescript-eslint/eslint-plugin": "8.74.0",
+    "@typescript-eslint/parser": "8.74.0",
+    "@typescript-eslint/typescript-estree": "8.74.0",
     "chokidar-cli": "3.0.0",
     "cli-color": "2.0.4",
     "concurrently": "7.6.0",
@@ -74,7 +74,7 @@
     "ts-node": "10.9.2",
     "tslib": "2.6.1",
     "typescript": "5.1.6",
-    "typescript-eslint": "8.56.1",
+    "typescript-eslint": "8.74.0",
     "yaml": "1.10.3"
   },
   "nyc": {
