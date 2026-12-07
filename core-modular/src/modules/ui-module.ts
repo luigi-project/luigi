@@ -15,6 +15,14 @@ import type { LuigiParams } from '../types/routing';
 import { GenericHelpers } from '../utilities/helpers/generic-helpers';
 import { AuthHelpers } from '../utilities/helpers/auth-helpers';
 
+const hasIsolatedView = (
+  isolateView: boolean | undefined,
+  isSameViewGroup: boolean,
+  isolateAllViews: boolean
+): boolean => {
+  return !!isolateView || (isolateAllViews && isolateView !== false && !isSameViewGroup);
+};
+
 const createContainer = async (
   node: Node,
   luigi: Luigi,
@@ -406,6 +414,7 @@ export const UIModule = {
     const nodeParams = luigiParams?.nodeParams || {};
     const pathParams = luigiParams?.pathParams || {};
     const searchParams = luigiParams?.searchParams || {};
+    const isolateAllViews = !!luigi.getConfigValue('navigation.defaults.isolateView');
 
     if (currentNode && containerWrapper) {
       let currentContainer: any;
@@ -430,6 +439,9 @@ export const UIModule = {
       [...containerWrapper.childNodes].forEach((element: any) => {
         if (element.tagName?.indexOf('LUIGI-') !== 0) return;
 
+        const isSameViewGroup = !!currentNode.viewGroup && element.viewGroup === currentNode.viewGroup;
+        const nextViewIsolated = hasIsolatedView(currentNode.isolateView, isSameViewGroup, isolateAllViews);
+
         if (withoutSync) {
           currentContainer = element;
         }
@@ -452,8 +464,9 @@ export const UIModule = {
         } else {
           if (
             withoutSync ||
-            element.viewGroup ||
-            (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)
+            (!nextViewIsolated &&
+              (element.viewGroup ||
+                (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)))
           ) {
             if (preserveView || ((element as any)._luigiPreserved && viewStackSize)) {
               (element as any)._luigiPreserved = !hasBackContext;
@@ -464,8 +477,8 @@ export const UIModule = {
               viewGroupContainer = element;
             }
           } else if (
+            !nextViewIsolated &&
             !currentNode.viewGroup &&
-            !currentNode.isolateView &&
             !currentNode.webcomponent &&
             element.viewurl &&
             (preventContextUpdate || (resolvedViewUrl && GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)))
