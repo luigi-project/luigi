@@ -61,7 +61,7 @@
     "cypress": "15.21.2",
     "eslint": "9.39.3",
     "eslint-plugin-svelte": "3.23.0",
-    "jest": "30.3.0",
+    "jest": "30.5.2",
     "nyc": "17.1.0",
     "rollup": "2.80.0",
     "rollup-plugin-livereload": "2.0.5",
