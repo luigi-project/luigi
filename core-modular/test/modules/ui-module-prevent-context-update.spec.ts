@@ -23,7 +23,10 @@ jest.mock('../../src/utilities/helpers/routing-helpers', () => ({
   }
 }));
 jest.mock('../../src/utilities/helpers/navigation-helpers', () => ({
-  NavigationHelpers: { findVirtualTreeRootNode: jest.fn() }
+  NavigationHelpers: {
+    findVirtualTreeRootNode: jest.fn(),
+    getUrlOrigin: jest.fn((url: string) => new URL(url, 'https://example.com').origin)
+  }
 }));
 jest.mock('../../src/utilities/helpers/generic-helpers', () => ({
   GenericHelpers: {
@@ -43,7 +46,7 @@ import { ViewUrlDecoratorSvc } from '../../src/services/viewurl-decorator';
 import { ModalService } from '../../src/services/modal.service';
 import { DirtyStatusService } from '../../src/services/dirty-status.service';
 
-describe('UIModule.updateMainContent - preventContextUpdate', () => {
+describe('UIModule.updateMainContent - context updates and isolation', () => {
   let mockLuigi: any;
   let mockConnector: any;
   let containerWrapper: HTMLElement;
@@ -76,8 +79,8 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
     const mockDirtyStatusService = { shouldShowUnsavedChangesModal: jest.fn().mockReturnValue(false) };
     const mockNavigationService = {
       clearGoBackContext: jest.fn(),
-      getPreservedViewsLength: jest.fn().mockResolvedValue(0),
-      getGoBackContext: jest.fn().mockResolvedValue(null)
+      getPreservedViewsLength: jest.fn().mockReturnValue(0),
+      getGoBackContext: jest.fn().mockReturnValue(null)
     };
 
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
@@ -185,6 +188,136 @@ describe('UIModule.updateMainContent - preventContextUpdate', () => {
     await UIModule.updateMainContent(targetNode, mockLuigi, {}, false, true);
 
     expect(containerWrapper.contains(existingContainer)).toBe(false);
+  });
+
+  it.each([
+    ['node-level isolation', { viewUrl: '/shared.html', isolateView: true }, false],
+    ['global isolation', { viewUrl: '/shared.html' }, true]
+  ])('creates a new container when leaving %s for a non-isolated node with the same URL', async (_label, previousNode, globalIsolation) => {
+    mockLuigi.getConfigValue.mockImplementation((key: string) =>
+      key === 'navigation.defaults.isolateView' ? globalIsolation : undefined
+    );
+    const existingContainer = createMockContainer('/shared.html');
+    existingContainer.currentNode = previousNode;
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.children.length).toBe(1);
+    expect((containerWrapper.firstElementChild as any).viewurl).toBe('/shared.html');
+    expect(existingContainer.updateContext).not.toHaveBeenCalled();
+  });
+
+  it('uses the node stored on a newly created container when leaving an isolated view', async () => {
+    const previousNode = { viewUrl: '/shared.html', isolateView: true } as any;
+    await UIModule.updateMainContent(previousNode, mockLuigi);
+    const previousContainer = containerWrapper.firstElementChild as any;
+    expect(previousContainer.currentNode).toBe(previousNode);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi);
+
+    expect(containerWrapper.contains(previousContainer)).toBe(false);
+    expect(containerWrapper.children.length).toBe(1);
+  });
+
+  it('removes an explicitly isolated previous view even when the next node has the same view group', async () => {
+    const existingContainer = createMockContainer('/shared.html');
+    existingContainer.viewGroup = 'group';
+    existingContainer.currentNode = { viewUrl: '/shared.html', viewGroup: 'group', isolateView: true };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', viewGroup: 'group', isolateView: false } as any, mockLuigi);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.children.length).toBe(1);
+    expect(existingContainer.updateContext).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['explicit opt-out', false, false],
+    ['same view group', undefined, true]
+  ])('reuses a previous view with global isolation and %s', async (_label, previousIsolation, sameGroup) => {
+    mockLuigi.getConfigValue.mockImplementation((key: string) => key === 'navigation.defaults.isolateView');
+    const existingContainer = createMockContainer('/shared.html');
+    const viewGroup = sameGroup ? 'group' : undefined;
+    existingContainer.viewGroup = viewGroup;
+    existingContainer.currentNode = { viewUrl: '/shared.html', viewGroup, isolateView: previousIsolation };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', viewGroup, isolateView: false } as any, mockLuigi);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
+    expect(existingContainer.updateContext).toHaveBeenCalled();
+  });
+
+  it('isolates the previous view when matching view groups have different origins', async () => {
+    mockLuigi.getConfigValue.mockImplementation((key: string) => key === 'navigation.defaults.isolateView');
+    const existingContainer = createMockContainer('https://one.example/app');
+    existingContainer.viewGroup = 'group';
+    existingContainer.currentNode = { viewUrl: 'https://one.example/app', viewGroup: 'group' };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent(
+      { viewUrl: 'https://two.example/app', viewGroup: 'group', isolateView: false } as any,
+      mockLuigi
+    );
+
+    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.children.length).toBe(1);
+    expect(existingContainer.updateContext).not.toHaveBeenCalled();
+  });
+
+  it('does not remove an inactive cached view group when leaving a non-isolated view', async () => {
+    const cached = createMockContainer('/cached.html');
+    cached.viewGroup = 'cached';
+    cached.currentNode = { viewUrl: '/cached.html', isolateView: true, viewGroup: 'cached' };
+    cached.style.display = 'none';
+    const active = createMockContainer('/shared.html');
+    active.currentNode = { viewUrl: '/shared.html', isolateView: false };
+    containerWrapper.append(cached, active);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi);
+
+    expect(containerWrapper.contains(cached)).toBe(true);
+    expect(cached.style.display).toBe('none');
+    expect(active.updateContext).toHaveBeenCalled();
+  });
+
+  it('preserves the isolated previous view when preserveView is requested', async () => {
+    const existingContainer = createMockContainer('/shared.html');
+    existingContainer.viewGroup = 'group';
+    existingContainer.currentNode = { viewUrl: '/shared.html', viewGroup: 'group', isolateView: true };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/next.html', isolateView: false } as any, mockLuigi, {}, false, false, true);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
+    expect(existingContainer._luigiPreserved).toBe(true);
+    expect(existingContainer.style.display).toBe('none');
+    expect(containerWrapper.children.length).toBe(2);
+  });
+
+  it('does not reuse an isolated previous view when preventContextUpdate is set', async () => {
+    const existingContainer = createMockContainer('/shared.html');
+    existingContainer.currentNode = { viewUrl: '/shared.html', isolateView: true };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi, {}, false, true);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(false);
+    expect(containerWrapper.children.length).toBe(1);
+  });
+
+  it('does not remove the isolated previous view on withoutSync navigation', async () => {
+    const existingContainer = createMockContainer('/shared.html');
+    existingContainer.currentNode = { viewUrl: '/shared.html', isolateView: true };
+    containerWrapper.appendChild(existingContainer);
+
+    await UIModule.updateMainContent({ viewUrl: '/next.html', isolateView: false } as any, mockLuigi, {}, true);
+
+    expect(containerWrapper.contains(existingContainer)).toBe(true);
+    expect(existingContainer.updateContext).toHaveBeenCalledWith({}, { withoutSync: true });
   });
 
   it('should not match container when node has viewGroup even with preventContextUpdate', async () => {

@@ -441,6 +441,26 @@ export const UIModule = {
 
         const isSameViewGroup = !!currentNode.viewGroup && element.viewGroup === currentNode.viewGroup;
         const nextViewIsolated = hasIsolatedView(currentNode.isolateView, isSameViewGroup, isolateAllViews);
+        const previousNode = element.currentNode;
+        const isSamePreviousViewGroup =
+          isSameViewGroup &&
+          previousNode?.viewGroup === currentNode.viewGroup &&
+          !!previousNode?.viewUrl &&
+          !!currentNode.viewUrl &&
+          NavigationHelpers.getUrlOrigin(previousNode.viewUrl) === NavigationHelpers.getUrlOrigin(currentNode.viewUrl);
+        const previousViewIsolated =
+          previousNode && hasIsolatedView(previousNode.isolateView, isSamePreviousViewGroup, isolateAllViews);
+
+        // Isolation applies on leaving the active view as well as on entering the next one.
+        if (!withoutSync && element.style.display !== 'none' && previousViewIsolated && !element._luigiPreserved) {
+          if (preserveView) {
+            element._luigiPreserved = true;
+            element.style.display = 'none';
+          } else {
+            element.remove();
+          }
+          return;
+        }
 
         if (withoutSync) {
           currentContainer = element;
