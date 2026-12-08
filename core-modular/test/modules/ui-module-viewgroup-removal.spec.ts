@@ -58,9 +58,9 @@ describe('UIModule.updateMainContent - view group container removal (core parity
       hideLoadingIndicator: jest.fn()
     };
     mockLuigi = {
-      getConfigValue: jest.fn().mockImplementation((key: string) =>
-        key === 'navigation.viewGroupSettings' ? viewGroupSettings : undefined
-      ),
+      getConfigValue: jest
+        .fn()
+        .mockImplementation((key: string) => (key === 'navigation.viewGroupSettings' ? viewGroupSettings : undefined)),
       readUserSettings: jest.fn().mockResolvedValue({}),
       featureToggles: () => ({ getActiveFeatureToggleList: () => [] }),
       i18n: () => ({ getCurrentLocale: () => 'en' }),

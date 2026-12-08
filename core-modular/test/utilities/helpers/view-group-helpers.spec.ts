@@ -2,16 +2,16 @@ import { ViewGroupHelpers } from '../../../src/utilities/helpers/view-group-help
 
 describe('ViewGroupHelpers', () => {
   const luigiWith = (settings?: Record<string, any>): any => ({
-    getConfigValue: jest.fn().mockImplementation((key: string) =>
-      key === 'navigation.viewGroupSettings' ? settings : undefined
-    )
+    getConfigValue: jest
+      .fn()
+      .mockImplementation((key: string) => (key === 'navigation.viewGroupSettings' ? settings : undefined))
   });
 
   describe('isSameOrigin', () => {
     it('returns true for the same origin, ignoring path and hash', () => {
-      expect(
-        ViewGroupHelpers.isSameOrigin('http://localhost:4400/a.html#a', 'http://localhost:4400/b/c.html#b')
-      ).toBe(true);
+      expect(ViewGroupHelpers.isSameOrigin('http://localhost:4400/a.html#a', 'http://localhost:4400/b/c.html#b')).toBe(
+        true
+      );
     });
 
     it('returns false for a different host or port', () => {
@@ -63,7 +63,12 @@ describe('ViewGroupHelpers', () => {
 
     it('returns false for a different origin if the view group is not cached', () => {
       expect(
-        ViewGroupHelpers.canReuseViewGroup('vg1', 'http://localhost/a.html', 'http://other/b.html', luigiWith({ vg1: {} }))
+        ViewGroupHelpers.canReuseViewGroup(
+          'vg1',
+          'http://localhost/a.html',
+          'http://other/b.html',
+          luigiWith({ vg1: {} })
+        )
       ).toBe(false);
     });
 
