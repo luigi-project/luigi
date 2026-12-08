@@ -64,7 +64,6 @@
     "jest": "30.3.0",
     "nyc": "17.1.0",
     "rollup": "2.80.0",
-    "rollup-plugin-copy": "3.5.0",
     "rollup-plugin-livereload": "2.0.5",
     "rollup-plugin-svelte": "7.2.3",
     "source-map-support": "0.5.21",
