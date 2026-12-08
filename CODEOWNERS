@@ -1,3 +1,8 @@
 * @luigi-project/luigi-team
 
+/*.js @luigi-project/luigi-wf-reviewers
+/package.json @luigi-project/luigi-wf-reviewers
+/scripts/ @luigi-project/luigi-wf-reviewers
+/test/*.sh @luigi-project/luigi-wf-reviewers
+/container/run-container-e2e.sh @luigi-project/luigi-wf-reviewers
 /.github/ @luigi-project/luigi-wf-reviewers
