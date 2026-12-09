@@ -530,8 +530,12 @@ export const UIModule = {
           //IMPORTANT!!! This needs to be at the end
           const hashChanged =
             GenericHelpers.isSameUrl(previousViewUrl, resolvedViewUrl) && previousViewUrl !== resolvedViewUrl;
-          const goBackContext = UIModule.navService.getGoBackContext() || {};
-          const newContext = { ...currentNode.context, ...goBackContext };
+          const backContext = UIModule.navService.getGoBackContext();
+          let newContext = { ...currentNode.context };
+
+          if (backContext?.goBackContext !== undefined && backContext?.goBackContext !== null) {
+            newContext = { ...currentNode.context, ...backContext };
+          }
 
           if (hashChanged && !viewGroupContainer.virtualTree && !withoutSync) {
             viewGroupContainer.context = newContext;
@@ -554,8 +558,12 @@ export const UIModule = {
             connector?.showLoadingIndicator(containerWrapper);
           }
         } else {
-          const goBackContext = UIModule.navService.getGoBackContext() || {};
-          const newContext = { ...currentNode.context, ...goBackContext };
+          const backContext = UIModule.navService.getGoBackContext();
+          let newContext = { ...currentNode.context };
+
+          if (backContext?.goBackContext !== undefined && backContext?.goBackContext !== null) {
+            newContext = { ...currentNode.context, ...backContext };
+          }
 
           currentContainer.viewStackSize = viewStackSize;
           (currentContainer as any)._luigiActiveContainer = true;

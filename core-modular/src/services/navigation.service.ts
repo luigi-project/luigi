@@ -85,9 +85,14 @@ export class NavigationService {
         (container: any) => !container.parentNode.classList.contains('content')
       );
       const activeContainer: any = dialogContainers.at(-1);
+      let newContext = { ...activeContainer.context };
+
+      if (goBackContext !== undefined && goBackContext !== null) {
+        newContext = { ...activeContainer.context, goBackContext };
+      }
 
       if (activeContainer?.updateContext) {
-        activeContainer.updateContext({ ...activeContainer.context, goBackContext }, { withoutSync: false });
+        activeContainer.updateContext(newContext, { withoutSync: false });
       }
 
       return true;
@@ -160,9 +165,14 @@ export class NavigationService {
         (element: any) => element.tagName?.indexOf('LUIGI-') === 0
       ) as any;
       const activeContainer = allContainers.find((element: any) => element.style?.display !== 'none') as any;
+      let newContext = { ...activeContainer.context };
+
+      if (context?.goBackContext !== undefined && context?.goBackContext !== null) {
+        newContext = { ...activeContainer.context, ...context };
+      }
 
       if (activeContainer?.updateContext) {
-        activeContainer.updateContext({ ...activeContainer.context, ...context }, { withoutSync: false });
+        activeContainer.updateContext(newContext, { withoutSync: false });
       }
     };
 

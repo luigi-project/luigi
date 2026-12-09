@@ -802,7 +802,7 @@ describe('Navigation', () => {
       navigation.goBack(context);
 
       expect.assertions(2);
-      expect(goBackRequestSpy).toHaveBeenCalledWith({});
+      expect(goBackRequestSpy).toHaveBeenCalledWith(context);
       await expect(dirtyStatusService.getUnsavedChangesModalPromise()).resolves.toBeUndefined();
     });
 
@@ -813,7 +813,7 @@ describe('Navigation', () => {
       navigation.goBack();
 
       expect.assertions(2);
-      expect(goBackRequestSpy).toHaveBeenCalledWith({});
+      expect(goBackRequestSpy).toHaveBeenCalledWith(undefined);
       await expect(dirtyStatusService.getUnsavedChangesModalPromise()).resolves.toBeUndefined();
     });
   });

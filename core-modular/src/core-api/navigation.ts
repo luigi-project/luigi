@@ -257,7 +257,7 @@ export class Navigation {
       goBackValue = JSON.stringify(goBackValue);
     }
 
-    this.navService.handleGoBackRequest(goBackValue ?? {});
+    this.navService.handleGoBackRequest(goBackValue);
   };
 
   /**
