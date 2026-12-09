@@ -41,16 +41,17 @@
     "esbuild": "0.28.1",
     "eslint": "9.39.2",
     "express": "5.2.1",
-    "jest": "30.4.2",
+    "jest": "30.5.2",
     "ng-packagr": "22.2.4",
     "ts-jest": "29.4.11",
     "ts-node": "8.3.0",
     "typescript": "6.0.3",
-    "typescript-eslint": "8.60.1"
+    "typescript-eslint": "8.74.0"
   },
-  "overrides_comment": "Jest's glob 10.x is overridden to ^14.0.3 for GHSA-3g3m-2fjr-6pw4; legacy glob 7.x is unaffected and retains its callback API. Remove when Jest depends on a patched glob release.",
+  "overrides_comment": "Jest pulls vulnerable glob 10/13 and minimatch 7-11.0.7 via test-exclude. Range overrides bump glob [9,14.0.6) to ^14.0.6 and minimatch [7,11.0.8) to ^11.0.8. Remove when Jest ships patched deps.",
   "overrides": {
-    "glob@^10.5.0": "^14.0.3",
+    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
     "@babel/core": "^7.29.6",
     "js-yaml": "^4.2.0",
     "@hono/node-server": "^2.0.5",

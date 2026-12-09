@@ -3,6 +3,7 @@
    "private": true,
    "scripts": {
       "bootstrap": "node bootstrap.js && node symbolic-link.js",
+      "bootstrap:ci": "node bootstrap.js --ci && node symbolic-link.js",
       "bundle": "node bundle.js",
       "symbolink": "node symbolic-link.js",
       "audit-fix": "node scripts/easy-audit-fixes.js",
@@ -21,8 +22,8 @@
    },
    "devDependencies": {
       "@stylistic/eslint-plugin": "2.13.0",
-      "@typescript-eslint/eslint-plugin": "8.50.0",
-      "@typescript-eslint/parser": "8.50.0",
+      "@typescript-eslint/eslint-plugin": "8.74.0",
+      "@typescript-eslint/parser": "8.74.0",
       "ansi_up": "5.2.1",
       "diff": "8.0.3",
       "eslint": "9.39.2",
