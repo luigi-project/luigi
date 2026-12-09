@@ -1,8 +1,24 @@
-import copy from 'rollup-plugin-copy';
 import resolve from '@rollup/plugin-node-resolve';
 import babel from '@rollup/plugin-babel';
 import json from '@rollup/plugin-json';
 import terser from '@rollup/plugin-terser';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const copyAssets = {
+  name: 'copy-assets',
+  writeBundle() {
+    const copyFile = (src, dest) => {
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
+      fs.copyFileSync(src, dest);
+    };
+    copyFile('./luigi-client.d.ts', './public/luigi-client.d.ts');
+    copyFile('./luigi-client.d.ts', './public/esm/luigi-client.d.mts');
+    copyFile('./luigi-element.d.ts', './public/luigi-element.d.ts');
+    copyFile('src/luigi-element.js', 'public/luigi-element.js');
+    fs.cpSync('public_root', 'public', { recursive: true });
+  }
+};
 
 export default [{
   input: ['./src/luigi-client.js'],
@@ -21,33 +37,7 @@ export default [{
     babel({
       babelHelpers: 'bundled',
     }),
-    copy({
-      hook: 'writeBundle',
-      verbose: true,
-      targets: [
-        {
-          src: './luigi-client.d.ts',
-          dest: './public',
-        },
-        {
-          src: './luigi-client.d.ts',
-          rename: './luigi-client.d.mts',
-          dest: './public/esm',
-        },
-        {
-          src: './luigi-element.d.ts',
-          dest: './public',
-        },
-        {
-          src: 'src/luigi-element.js',
-          dest: 'public',
-        },
-        {
-          src: 'public_root/*',
-          dest: 'public',
-        },
-      ],
-    })],
+    copyAssets],
 }, {
   input: ['./src/esm-exports.js'],
   output: {

@@ -55,7 +55,7 @@ jobs:
           key: ${{ inputs.buildcache_key }}
       - run: ls test
       # Bundle all
-      - run: npm run bootstrap
+      - run: npm run bootstrap:ci
       - run: npm run bundle
       # Check bundlesize not exceeded
       - run: npm run bundlesize
