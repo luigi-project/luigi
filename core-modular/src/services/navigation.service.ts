@@ -85,9 +85,14 @@ export class NavigationService {
         (container: any) => !container.parentNode.classList.contains('content')
       );
       const activeContainer: any = dialogContainers.at(-1);
+      let newContext = { ...activeContainer.context };
+
+      if (goBackContext !== undefined && goBackContext !== null) {
+        newContext = { ...activeContainer.context, goBackContext };
+      }
 
       if (activeContainer?.updateContext) {
-        activeContainer.updateContext({ ...activeContainer.context, goBackContext }, { withoutSync: false });
+        activeContainer.updateContext(newContext, { withoutSync: false });
       }
 
       return true;
@@ -97,9 +102,17 @@ export class NavigationService {
   }
 
   private prepareGoBackContextForNavigation(goBackContext: any): void {
-    if (typeof goBackContext === 'boolean' || (goBackContext && typeof goBackContext === 'object')) {
+    if (this.isValidGoBackContext(goBackContext)) {
       this.handleDialogContainer(goBackContext);
     }
+  }
+
+  isValidGoBackContext(goBackContext: any): boolean {
+    if (typeof goBackContext === 'boolean' || typeof goBackContext === 'string') {
+      return true;
+    }
+
+    return !!goBackContext && typeof goBackContext === 'object';
   }
 
   clearGoBackContext(): void {
@@ -131,8 +144,11 @@ export class NavigationService {
 
     const routePath = route.startsWith('/') ? route : `/${route}`;
     const lastPreservedView = [...this._preservedViews].pop();
+    const lastPreservedPath = lastPreservedView.path.startsWith('/')
+      ? lastPreservedView.path
+      : `/${lastPreservedView.path}`;
     const removeQueryParams = (path: string) => path.split('?')[0];
-    const paths = [removeQueryParams(lastPreservedView.path), removeQueryParams(lastPreservedView.nextPath)];
+    const paths = [removeQueryParams(lastPreservedPath), removeQueryParams(lastPreservedView.nextPath)];
 
     return paths.includes(removeQueryParams(routePath));
   }
@@ -149,13 +165,18 @@ export class NavigationService {
         (element: any) => element.tagName?.indexOf('LUIGI-') === 0
       ) as any;
       const activeContainer = allContainers.find((element: any) => element.style?.display !== 'none') as any;
+      let newContext = { ...activeContainer.context };
+
+      if (context?.goBackContext !== undefined && context?.goBackContext !== null) {
+        newContext = { ...activeContainer.context, ...context };
+      }
 
       if (activeContainer?.updateContext) {
-        activeContainer.updateContext({ ...activeContainer.context, ...context }, { withoutSync: false });
+        activeContainer.updateContext(newContext, { withoutSync: false });
       }
     };
 
-    if (typeof goBackContext === 'boolean' || (goBackContext && typeof goBackContext === 'object')) {
+    if (this.isValidGoBackContext(goBackContext)) {
       const dialogUpdated = this.handleDialogContainer(goBackContext);
 
       if (!dialogUpdated) {
@@ -1380,8 +1401,9 @@ export class NavigationService {
         }
       } else {
         const event = new CustomEvent<NavigationRequestBase>('popstate', eventDetail);
+        const newURL = `${window.location.origin}/${GenericHelpers.trimLeadingSlash(normalizedPath)}`;
 
-        window.history[method]({ path: normalizedPath }, '', normalizedPath);
+        window.history[method]({ path: normalizedPath }, '', newURL);
         window.dispatchEvent(event);
       }
     }
