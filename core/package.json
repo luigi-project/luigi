@@ -24,7 +24,7 @@
     "sass": "1.85.1",
     "sinon": "14.0.2",
     "svelte": "5.55.7",
-    "svelte-preprocess": "5.1.4",
+    "svelte-preprocess": "6.0.3",
     "terser": "5.51.4",
     "typescript": "5.8.2"
   },
