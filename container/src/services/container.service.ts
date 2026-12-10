@@ -233,7 +233,7 @@ export class ContainerService {
                     return !!goBackContext && typeof goBackContext === 'object' && !Array.isArray(goBackContext);
                   };
                   const goBackContext = event.data?.goBackContext;
-                  let gbctx = isValidGoBackContext(goBackContext) ? goBackContext : {};
+                  let gbctx = isValidGoBackContext(goBackContext) ? goBackContext : undefined;
                   if (typeof gbctx === 'string' && gbctx.trim() !== '') {
                     try {
                       gbctx = JSON.parse(gbctx);
