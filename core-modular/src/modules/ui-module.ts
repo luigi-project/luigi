@@ -14,6 +14,7 @@ import { NavigationHelpers } from '../utilities/helpers/navigation-helpers';
 import type { LuigiParams } from '../types/routing';
 import { GenericHelpers } from '../utilities/helpers/generic-helpers';
 import { AuthHelpers } from '../utilities/helpers/auth-helpers';
+import { ViewGroupHelpers } from '../utilities/helpers/view-group-helpers';
 
 const createContainer = async (
   node: Node,
@@ -436,13 +437,20 @@ export const UIModule = {
 
         if (element.viewGroup && currentNode.viewGroup !== element.viewGroup) {
           if (!withoutSync) {
-            element.style.display = 'none';
             const vgSettings = luigi.getConfigValue('navigation.viewGroupSettings')?.[element.viewGroup];
             if (vgSettings?.preloadUrl) {
+              element.style.display = 'none';
               element.viewurl = vgSettings.preloadUrl;
               element.context = {};
               element.nodeParams = {};
               element.pathParams = {};
+            } else if (preserveView) {
+              (element as any)._luigiPreserved = true;
+              element.style.display = 'none';
+            } else if ((element as any)._luigiPreserved) {
+              element.style.display = 'none';
+            } else {
+              element.remove();
             }
           }
         } else if (element.webcomponent) {
@@ -450,9 +458,16 @@ export const UIModule = {
             element.remove();
           }
         } else {
+          const canReuseViewGroup = ViewGroupHelpers.canReuseViewGroup(
+            element.viewGroup,
+            element.viewurl,
+            resolvedViewUrl,
+            luigi
+          );
+
           if (
             withoutSync ||
-            element.viewGroup ||
+            canReuseViewGroup ||
             (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)
           ) {
             if (preserveView || ((element as any)._luigiPreserved && viewStackSize)) {
@@ -523,18 +538,18 @@ export const UIModule = {
 
         if (!preventContextUpdate) {
           //IMPORTANT!!! This needs to be at the end
-          const hashChanged =
-            GenericHelpers.isSameUrl(previousViewUrl, resolvedViewUrl) && previousViewUrl !== resolvedViewUrl;
+          const viewUrlChanged = !!resolvedViewUrl && previousViewUrl !== resolvedViewUrl;
           const goBackContext = UIModule.navService.getGoBackContext() || {};
           const newContext = { ...currentNode.context, ...goBackContext };
 
-          if (hashChanged && !viewGroupContainer.virtualTree && !withoutSync) {
+          if (viewUrlChanged && !viewGroupContainer.virtualTree && !withoutSync) {
             viewGroupContainer.context = newContext;
             viewGroupContainer.updateViewUrl(resolvedViewUrl);
           } else {
             viewGroupContainer.updateContext(newContext, { withoutSync: !!withoutSync });
-            await handleDialogContainers(newContext, !!withoutSync, luigi);
           }
+          // Dialogs (modals/drawer) must be handled for every navigation, independent of how the main container is updated
+          await handleDialogContainers(newContext, !!withoutSync, luigi);
         }
       } else {
         if (!withoutSync) {
