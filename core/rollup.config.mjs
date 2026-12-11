@@ -15,6 +15,15 @@ const production = !process.env.ROLLUP_WATCH;
 
 const THEMING_FONTS_BASE = 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib';
 
+// Removes the `--sapThemeMetaData-Base-baseLib:{...json...}` custom property
+// declaration. Its value is a JSON object literal whose nested braces are not
+// valid CSS custom-property syntax and break some downstream parsers. The
+// value's outer `}` is terminated by either `;` (more declarations follow in
+// the same `:root` block) or the block-closing `}` (declaration is last in its
+// block). An inner JSON `}` is followed by neither, so the lazy match stops at
+// the correct outer brace.
+const SAP_THEME_METADATA_RE = /--sapThemeMetaData-Base-baseLib:\{[\s\S]*?\};/;
+
 // Minify a CSS string with cssnano's lite preset (production only). Lite runs
 // only whitespace, comment, and empty-rule removal, so rules keep their source
 // order.
@@ -77,7 +86,13 @@ const compileScssTheme = ({ entry, fileName }) => ({
     for (const url of loadedUrls) {
       if (url.protocol === 'file:') this.addWatchFile(fileURLToPath(url));
     }
-    this.emitFile({ type: 'asset', fileName, source: await minifyCss(css) });
+
+    // Strip --sapThemeMetaData-Base-baseLib custom property: its JSON value
+    // is invalid CSS syntax and trips up some downstream tools. The
+    // .sapThemeMetaData-Base-baseLib { background-image: url(data:...) }
+    // selector is left untouched.
+    const strippedCss = css.replace(SAP_THEME_METADATA_RE, '');
+    this.emitFile({ type: 'asset', fileName, source: await minifyCss(strippedCss) });
   }
 });
 
@@ -106,15 +121,6 @@ const copyAssets = {
     }
   }
 };
-
-// Removes the `--sapThemeMetaData-Base-baseLib:{...json...}` custom property
-// declaration. Its value is a JSON object literal whose nested braces are not
-// valid CSS custom-property syntax and break some downstream parsers. The
-// value's outer `}` is terminated by either `;` (more declarations follow in
-// the same `:root` block) or the block-closing `}` (declaration is last in its
-// block). An inner JSON `}` is followed by neither, so the lazy match stops at
-// the correct outer brace.
-const SAP_THEME_METADATA_RE = /--sapThemeMetaData-Base-baseLib:\{[\s\S]*?\}(?:;|(?=\}))/;
 
 // Suppress warnings
 const onwarn = (warning, warn) => {
@@ -191,14 +197,7 @@ const luigiPlugin = () => {
         horizonCSS = horizonCSS.replace(/url\(\.\.\/sap_horizon\//g, 'url(sap_horizon/');
         horizonCSS = horizonCSS.replace(/url\(\.\.\/baseTheme\//g, 'url(baseTheme/');
 
-        // Strip --sapThemeMetaData-Base-baseLib custom property: its JSON value
-        // is invalid CSS syntax and trips up some downstream tools. The
-        // .sapThemeMetaData-Base-baseLib { background-image: url(data:...) }
-        // selector is left untouched.
-        fioriCSS = fioriCSS.replace(SAP_THEME_METADATA_RE, '');
-        horizonCSS = horizonCSS.replace(SAP_THEME_METADATA_RE, '');
-
-        // Sanity-check the strip: if the upstream CSS shape changes and the
+        // Check the --sapThemeMetaData strip: if the upstream CSS shape changes and the
         // regex stops matching, fail the build loudly instead of shipping a
         // broken bundle. We assert (a) the metadata declaration is gone and
         // (b) a known sibling variable in the same :root rule survived.
