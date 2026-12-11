@@ -66,11 +66,7 @@ if (!process.env.NIGHTLY_VERSION) {
   publishPaths.headless = ['core-modular', 'public'];
 
   packagePaths.client_support_ui5 = ['client-frameworks-support', 'client-support-ui5'];
-  publishPaths.client_support_ui5 = [
-    'client-frameworks-support',
-    'client-support-ui5',
-    'dist'
-  ];
+  publishPaths.client_support_ui5 = ['client-frameworks-support', 'client-support-ui5', 'dist'];
 
   packagePaths.oidc_pkce = ['plugins', 'auth', 'src', 'auth-oidc-pkce'];
   publishPaths.oidc_pkce = ['plugins', 'auth', 'public', 'auth-oidc-pkce'];
