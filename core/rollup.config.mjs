@@ -3,13 +3,111 @@ import commonjs from '@rollup/plugin-commonjs';
 import resolve from '@rollup/plugin-node-resolve';
 import terser from '@rollup/plugin-terser';
 import autoPreprocess from 'svelte-preprocess';
-import postcss from 'rollup-plugin-postcss';
+import postcss from 'postcss';
+import cssnano from 'cssnano';
+import cssnanoLite from 'cssnano/presets/lite';
+import * as sass from 'sass';
 import * as csstree from 'css-tree';
 import * as fs from 'fs';
+import { fileURLToPath } from 'node:url';
 
 const production = !process.env.ROLLUP_WATCH;
 
 const THEMING_FONTS_BASE = 'node_modules/@sap-theming/theming-base-content/content/Base/baseLib';
+
+// Removes the `--sapThemeMetaData-Base-baseLib:{...json...}` custom property
+// declaration. Its value is a JSON object literal whose nested braces are not
+// valid CSS custom-property syntax and break some downstream parsers. The
+// value's outer `}` is terminated by either `;` (more declarations follow in
+// the same `:root` block) or the block-closing `}` (declaration is last in its
+// block). An inner JSON `}` is followed by neither, so the lazy match stops at
+// the correct outer brace.
+const SAP_THEME_METADATA_RE = /--sapThemeMetaData-Base-baseLib:\{[\s\S]*?\};/;
+
+// Minify a CSS string with cssnano's lite preset (production only). Lite runs
+// only whitespace, comment, and empty-rule removal, so rules keep their source
+// order.
+const minifyCss = async (css) => {
+  if (!production) return css;
+  const result = await postcss([cssnano({ preset: cssnanoLite })]).process(css, { from: undefined });
+  return result.css;
+};
+
+// Return a module's import graph ids in depth-first import order.
+const getRecursiveImportOrder = (id, getModuleInfo, seen = new Set()) => {
+  if (!id || seen.has(id)) return [];
+  seen.add(id);
+  const result = [id];
+  const info = getModuleInfo(id);
+  if (info) {
+    for (const importFile of info.importedIds) {
+      result.push(...getRecursiveImportOrder(importFile, getModuleInfo, seen));
+    }
+  }
+  return result;
+};
+
+// Extract the virtual `<component>.css` modules from `svelte({ emitCss: true })`,
+// concatenate in import order, minify, and emit one asset.
+const extractSvelteCss = (fileName) => {
+  const styles = new Map();
+  return {
+    name: 'extract-svelte-css',
+    transform(code, id) {
+      if (!id.endsWith('.css')) return null;
+      styles.set(id, code);
+      return { code: '', map: { mappings: '' } };
+    },
+    async generateBundle(_options, bundle) {
+      if (styles.size === 0) return;
+      const entryChunk = Object.values(bundle).find((c) => c.type === 'chunk' && c.isEntry);
+      let ordered = [...styles.keys()];
+      if (entryChunk && entryChunk.facadeModuleId) {
+        const order = getRecursiveImportOrder(entryChunk.facadeModuleId, this.getModuleInfo);
+        ordered = [...styles.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+      }
+      const css = ordered.map((id) => styles.get(id)).join('\n');
+      this.emitFile({ type: 'asset', fileName, source: await minifyCss(css) });
+    }
+  };
+};
+
+// Compile a single SCSS theme entrypoint, minify, and emit one CSS asset.
+const compileScssTheme = ({ entry, fileName }) => ({
+  name: `compile-scss-${fileName}`,
+  async buildStart() {
+    this.addWatchFile(entry);
+  },
+  async generateBundle() {
+    const { css, loadedUrls } = sass.compile(entry, {
+      loadPaths: ['node_modules'],
+      silenceDeprecations: ['legacy-js-api', 'import']
+    });
+    for (const url of loadedUrls) {
+      if (url.protocol === 'file:') this.addWatchFile(fileURLToPath(url));
+    }
+
+    // Strip --sapThemeMetaData-Base-baseLib custom property: its JSON value
+    // is invalid CSS syntax and trips up some downstream tools. The
+    // .sapThemeMetaData-Base-baseLib { background-image: url(data:...) }
+    // selector is left untouched.
+    const strippedCss = css.replace(SAP_THEME_METADATA_RE, '');
+    this.emitFile({ type: 'asset', fileName, source: await minifyCss(strippedCss) });
+  }
+});
+
+// No-op JS entry for the CSS-only theme bundles (rollup requires a JS input).
+const VIRTUAL_CSS_ENTRY = 'luigi-virtual-css-entry';
+const VIRTUAL_CSS_ENTRY_ID = '\0luigi-virtual-css-entry';
+const virtualCssEntry = () => ({
+  name: 'virtual-css-entry',
+  resolveId(id) {
+    return id === VIRTUAL_CSS_ENTRY ? VIRTUAL_CSS_ENTRY_ID : null;
+  },
+  load(id) {
+    return id === VIRTUAL_CSS_ENTRY_ID ? 'export default {};' : null;
+  }
+});
 
 const copyAssets = {
   name: 'copy-assets',
@@ -23,15 +121,6 @@ const copyAssets = {
     }
   }
 };
-
-// Removes the `--sapThemeMetaData-Base-baseLib:{...json...};` custom property
-// declaration. Its value is a JSON object literal whose nested braces are not
-// valid CSS custom-property syntax and break some downstream parsers. The
-// declaration is always followed by more declarations in the same `:root`
-// block, so the value's terminator is the declaration-separator `;`. We can't
-// anchor on `}` because the JSON contains nested `}` followed by `}` which
-// would match the inner brace and prematurely close the rule.
-const SAP_THEME_METADATA_RE = /--sapThemeMetaData-Base-baseLib:\{[\s\S]*?\};/;
 
 // Suppress warnings
 const onwarn = (warning, warn) => {
@@ -108,14 +197,7 @@ const luigiPlugin = () => {
         horizonCSS = horizonCSS.replace(/url\(\.\.\/sap_horizon\//g, 'url(sap_horizon/');
         horizonCSS = horizonCSS.replace(/url\(\.\.\/baseTheme\//g, 'url(baseTheme/');
 
-        // Strip --sapThemeMetaData-Base-baseLib custom property: its JSON value
-        // is invalid CSS syntax and trips up some downstream tools. The
-        // .sapThemeMetaData-Base-baseLib { background-image: url(data:...) }
-        // selector is left untouched.
-        fioriCSS = fioriCSS.replace(SAP_THEME_METADATA_RE, '');
-        horizonCSS = horizonCSS.replace(SAP_THEME_METADATA_RE, '');
-
-        // Sanity-check the strip: if the upstream CSS shape changes and the
+        // Check the --sapThemeMetaData strip: if the upstream CSS shape changes and the
         // regex stops matching, fail the build loudly instead of shipping a
         // broken bundle. We assert (a) the metadata declaration is gone and
         // (b) a known sibling variable in the same :root rule survived.
@@ -186,11 +268,7 @@ export default [
           }
         })
       }),
-      postcss({
-        extract: 'luigi_core.css',
-        sourceMap: true,
-        minimize: production
-      }),
+      extractSvelteCss('luigi_core.css'),
       resolve({
         browser: true,
         dedupe: ['svelte']
@@ -210,23 +288,14 @@ export default [
   },
   // Fiori theme SCSS
   {
-    input: 'src/styles/fd_fiori.scss',
+    input: VIRTUAL_CSS_ENTRY,
     output: {
       file: 'public/fd_fiori_temp.js' // dummy output, we only care about CSS
     },
     onwarn,
     plugins: [
-      postcss({
-        extract: 'fd_fiori.css',
-        sourceMap: true,
-        minimize: production,
-        use: [
-          ['sass', {
-            includePaths: ['node_modules'],
-            silenceDeprecations: ['legacy-js-api', 'import']
-          }]
-        ]
-      }),
+      virtualCssEntry(),
+      compileScssTheme({ entry: 'src/styles/fd_fiori.scss', fileName: 'fd_fiori.css' }),
       luigiPlugin()
     ],
     watch: {
@@ -235,23 +304,14 @@ export default [
   },
   // Horizon theme SCSS
   {
-    input: 'src/styles/fd_horizon.scss',
+    input: VIRTUAL_CSS_ENTRY,
     output: {
       file: 'public/fd_horizon_temp.js' // dummy output, we only care about CSS
     },
     onwarn,
     plugins: [
-      postcss({
-        extract: 'fd_horizon.css',
-        sourceMap: true,
-        minimize: production,
-        use: [
-          ['sass', {
-            includePaths: ['node_modules'],
-            silenceDeprecations: ['legacy-js-api', 'import']
-          }]
-        ]
-      }),
+      virtualCssEntry(),
+      compileScssTheme({ entry: 'src/styles/fd_horizon.scss', fileName: 'fd_horizon.css' }),
       // Apply custom postprocessing after all CSS is generated
       luigiPlugin()
     ],
