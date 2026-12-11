@@ -6,6 +6,7 @@ node_modules
 .idea
 .angulardoc.json
 .vscode
+.vs
 
 .changelog
 
