@@ -19,7 +19,7 @@
     <button id="change-feature-toggle-list" type="button">
       Change Feature Toggle List
     </button>
-
+    <p id="result"></p>
     <div style="border: solid 1px blue; height: 400px">
       <!-- Luigi Container to test general functionality-->
       <luigi-container
@@ -54,8 +54,9 @@
       });
 
       luigiContainer.addEventListener(Events.GO_BACK_REQUEST, (event) => {
-        console.log(event.detail);
-        alert(event.detail.goBackValue);
+        console.log(Events.GO_BACK_REQUEST, event.detail);
+        alert(event.detail);
+        document.querySelector('#result').textContent = `${Events.GO_BACK_REQUEST}: ${event.detail}`;
       });
 
       luigiContainer.addEventListener(Events.UPDATE_TOP_NAVIGATION_REQUEST, (event) => {
@@ -264,11 +265,9 @@
 
       // BACK_NAVIGATION_REQUEST
       luigiContainer.addEventListener(Events.BACK_NAVIGATION_REQUEST, (event) => {
-        console.log(Events.BACK_NAVIGATION_REQUEST, event);
-        alert(
-          Events.BACK_NAVIGATION_REQUEST,
-          'message received: ' + JSON.stringify(event.detail.data),
-        );
+        console.log(Events.BACK_NAVIGATION_REQUEST, event.detail?.data?.goBackContext);
+        alert(event.detail?.data?.goBackContext);
+        document.querySelector('#result').textContent = `${Events.BACK_NAVIGATION_REQUEST}: ${event.detail?.data?.goBackContext}`;
       });
 
       // GET_CURRENT_ROUTE_REQUEST

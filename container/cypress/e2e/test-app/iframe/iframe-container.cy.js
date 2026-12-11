@@ -134,8 +134,7 @@ describe('Iframe Container Test', () => {
           .contains('test goBack')
           .click()
           .then(() => {
-            console.log(cy.wrap(stub));
-            cy.wrap(stub).should('have.been.calledWith', 'navigate-back-request');
+            cy.get('#result').should('have.text', 'navigate-back-request: "luigi"');
           });
       });
   });
