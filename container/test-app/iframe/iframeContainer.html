@@ -56,7 +56,8 @@
       luigiContainer.addEventListener(Events.GO_BACK_REQUEST, (event) => {
         console.log(Events.GO_BACK_REQUEST, event.detail);
         alert(event.detail);
-        document.querySelector('#result').textContent = `${Events.GO_BACK_REQUEST}: ${event.detail}`;
+        document.querySelector('#result').textContent =
+          `${Events.GO_BACK_REQUEST}: ${event.detail}`;
       });
 
       luigiContainer.addEventListener(Events.UPDATE_TOP_NAVIGATION_REQUEST, (event) => {
@@ -267,7 +268,8 @@
       luigiContainer.addEventListener(Events.BACK_NAVIGATION_REQUEST, (event) => {
         console.log(Events.BACK_NAVIGATION_REQUEST, event.detail?.data?.goBackContext);
         alert(event.detail?.data?.goBackContext);
-        document.querySelector('#result').textContent = `${Events.BACK_NAVIGATION_REQUEST}: ${event.detail?.data?.goBackContext}`;
+        document.querySelector('#result').textContent =
+          `${Events.BACK_NAVIGATION_REQUEST}: ${event.detail?.data?.goBackContext}`;
       });
 
       // GET_CURRENT_ROUTE_REQUEST
