@@ -24,7 +24,6 @@ on:
           - client-support-angular
           - client-support-ui5
           - auth-oidc-pkce
-          - cra
       nightly_version:
         description: 'For rc mode only, e.g. 2.0.0-rc1'
         type: string
@@ -74,7 +73,6 @@ jobs:
             client-support-angular)  bash ./scripts/npmPublish.sh luigi-client-support-angular-release ;;
             client-support-ui5)      bash ./scripts/npmPublish.sh luigi-client-support-ui5-release ;;
             auth-oidc-pkce)          bash ./scripts/npmPublish.sh auth-oidc-pkce-plugin-release ;;
-            cra)                     bash ./scripts/npmPublish.sh cra-release ;;
             nightly)                 cd scripts && npm ci && NIGHTLY=true npm run release && npm run publish:nightly ;;
             rc)                      cd scripts && npm ci && npm run release && npm run publish:nightly ;;
           esac

@@ -88,11 +88,7 @@ function checkRequiredFiles {
   done
 }
 
-if [ "$1" = "cra-release" ]; then
-  echo "$PWD"
-  checkRequiredFiles "cra-template/template/public" "index.html" "luigi-config.js"
-  publishPackage "cra-template" "cra-template"
-elif [ "$1" = "luigi-container-release" ]; then
+if [ "$1" = "luigi-container-release" ]; then
   echo "$PWD"
   checkRequiredFiles "container/public" "bundle.js" "bundle.js.map" "index.d.ts" "LuigiCompoundContainer.svelte.d.ts" "LuigiContainer.svelte.d.ts" "package.json" "README.md"
   publishPackage "container" "container/public"
