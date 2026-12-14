@@ -53,6 +53,7 @@ if (!process.env.NIGHTLY_VERSION) {
   logHeadline('Added container, client_support_angular and headless path to publish nightly release steps');
   packagePaths.container = ['container'];
   publishPaths.container = ['container', 'public'];
+
   packagePaths.client_support_angular = ['client-frameworks-support', 'client-support-angular'];
   publishPaths.client_support_angular = [
     'client-frameworks-support',
@@ -60,8 +61,15 @@ if (!process.env.NIGHTLY_VERSION) {
     'dist',
     'client-support-angular'
   ];
+
   packagePaths.headless = ['core-modular'];
   publishPaths.headless = ['core-modular', 'public'];
+
+  packagePaths.client_support_ui5 = ['client-frameworks-support', 'client-support-ui5'];
+  publishPaths.client_support_ui5 = ['client-frameworks-support', 'client-support-ui5', 'dist'];
+
+  packagePaths.oidc_pkce = ['plugins', 'auth', 'src', 'auth-oidc-pkce'];
+  publishPaths.oidc_pkce = ['plugins', 'auth', 'public', 'auth-oidc-pkce'];
 }
 
 function execTrim(cmd) {
@@ -80,7 +88,8 @@ const FILES_CHANGED = execTrim(`git diff --name-only HEAD ${LATEST_TAG}`);
 
 (async () => {
   logHeadline('Running nightly release.');
-  const forcedRelease = !!process.env.NIGHTLY_VERSION;
+  const hasNightlyVersion = !!process.env.NIGHTLY_VERSION;
+  const forcedRelease = !!process.env.NIGHTLY_RELEASE_ALL || hasNightlyVersion;
 
   /**
    * Checks if files have been changed since last git tag.
@@ -107,10 +116,10 @@ const FILES_CHANGED = execTrim(`git diff --name-only HEAD ${LATEST_TAG}`);
       const publicPath = `${base}/${publishPaths[pkg].join('/')}`;
       const pkgJson = require(publicPath + '/package.json');
       logStep(`Publishing ${pkgJson.name}@${pkgJson.version}`);
-      const resultPublish = execTrim(`npm publish ${publicPath} --access public --tag next`);
+      const resultPublish = execTrim(`npm stage publish ${publicPath} --access public --tag next`);
       logStep(resultPublish);
       logStep('\n');
-      logStep(`Published ${pkgJson.name}@${pkgJson.version} with dist-tag next`);
+      logStep(`Staged ${pkgJson.name}@${pkgJson.version} with dist-tag next`);
     });
   }
 })();

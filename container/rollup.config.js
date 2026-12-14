@@ -5,7 +5,7 @@ import typescript from '@rollup/plugin-typescript';
 import livereload from 'rollup-plugin-livereload';
 import terser from '@rollup/plugin-terser';
 import autoPreprocess from 'svelte-preprocess';
-import copy from 'rollup-plugin-copy';
+import fs from 'node:fs';
 
 const production = !process.env.ROLLUP_WATCH;
 let inputPath = 'src/main.ts';
@@ -17,6 +17,14 @@ if (production) {
 if (process.env.COVERAGE === 'true') {
   inputPath = 'instrumented/main.ts';
 }
+
+const copyAssets = {
+  name: 'copy-assets',
+  buildEnd() {
+    // Copy the typings tree into public/, preserving its structure.
+    fs.cpSync('typings', 'public', { recursive: true });
+  }
+};
 
 function serve() {
   let server;
@@ -62,10 +70,7 @@ export default [
         sourceMap: true,
         inlineSources: true
       }),
-      copy({
-        targets: [{ src: 'typings/**/*', dest: 'public' }],
-        flatten: false
-      }),
+      copyAssets,
       (() => {
         return {
           name: 'dynamic-import-wp-ignore',

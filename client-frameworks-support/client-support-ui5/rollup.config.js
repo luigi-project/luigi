@@ -1,4 +1,13 @@
-import copy from 'rollup-plugin-copy';
+import fs from 'node:fs';
+
+const copyAssets = {
+  name: 'copy-assets',
+  buildEnd() {
+    fs.mkdirSync('dist', { recursive: true });
+    fs.copyFileSync('src/README.md', 'dist/README.md');
+  }
+};
+
 export default {
   input: 'src/ui5-support-lib.js',
   output: {
@@ -6,9 +15,5 @@ export default {
     format: 'es',
     compact: true
   },
-  plugins: [
-    copy({
-      targets: [{ src: 'src/README.md', dest: 'dist' }]
-    })
-  ]
+  plugins: [copyAssets]
 };

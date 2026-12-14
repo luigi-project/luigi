@@ -14,6 +14,7 @@ import { NavigationHelpers } from '../utilities/helpers/navigation-helpers';
 import type { LuigiParams } from '../types/routing';
 import { GenericHelpers } from '../utilities/helpers/generic-helpers';
 import { AuthHelpers } from '../utilities/helpers/auth-helpers';
+import { ViewGroupHelpers } from '../utilities/helpers/view-group-helpers';
 
 const hasIsolatedView = (
   isolateView: boolean | undefined,
@@ -441,6 +442,9 @@ export const UIModule = {
 
         const isSameViewGroup = !!currentNode.viewGroup && element.viewGroup === currentNode.viewGroup;
         const nextViewIsolated = hasIsolatedView(currentNode.isolateView, isSameViewGroup, isolateAllViews);
+        // A preserved view is restored when navigating back. Like core (isNavigateBack / pvSituation),
+        // isolation does not apply to that case, otherwise goBack would lose the preserved view.
+        const isolatedForReuse = nextViewIsolated && !(element as any)._luigiPreserved;
         const previousNode = element.currentNode;
         const isSamePreviousViewGroup =
           isSameViewGroup &&
@@ -466,15 +470,29 @@ export const UIModule = {
           currentContainer = element;
         }
 
-        if (element.viewGroup && currentNode.viewGroup !== element.viewGroup) {
+        // The view group container is left: either another view group is navigated to, or the next view
+        // is isolated while this container is a cached one (core: switchActiveIframe keeps cached `vg` iframes).
+        const leavesViewGroup =
+          element.viewGroup &&
+          (currentNode.viewGroup !== element.viewGroup ||
+            (isolatedForReuse && ViewGroupHelpers.canCache(element.viewGroup, luigi)));
+
+        if (leavesViewGroup) {
           if (!withoutSync) {
-            element.style.display = 'none';
             const vgSettings = luigi.getConfigValue('navigation.viewGroupSettings')?.[element.viewGroup];
             if (vgSettings?.preloadUrl) {
+              element.style.display = 'none';
               element.viewurl = vgSettings.preloadUrl;
               element.context = {};
               element.nodeParams = {};
               element.pathParams = {};
+            } else if (preserveView) {
+              (element as any)._luigiPreserved = true;
+              element.style.display = 'none';
+            } else if ((element as any)._luigiPreserved) {
+              element.style.display = 'none';
+            } else {
+              element.remove();
             }
           }
         } else if (element.webcomponent) {
@@ -482,10 +500,17 @@ export const UIModule = {
             element.remove();
           }
         } else {
+          const canReuseViewGroup = ViewGroupHelpers.canReuseViewGroup(
+            element.viewGroup,
+            element.viewurl,
+            resolvedViewUrl,
+            luigi
+          );
+
           if (
             withoutSync ||
-            (!nextViewIsolated &&
-              (element.viewGroup ||
+            (!isolatedForReuse &&
+              (canReuseViewGroup ||
                 (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)))
           ) {
             if (preserveView || ((element as any)._luigiPreserved && viewStackSize)) {
@@ -497,7 +522,7 @@ export const UIModule = {
               viewGroupContainer = element;
             }
           } else if (
-            !nextViewIsolated &&
+            !isolatedForReuse &&
             !currentNode.viewGroup &&
             !currentNode.webcomponent &&
             element.viewurl &&
@@ -556,18 +581,18 @@ export const UIModule = {
 
         if (!preventContextUpdate) {
           //IMPORTANT!!! This needs to be at the end
-          const hashChanged =
-            GenericHelpers.isSameUrl(previousViewUrl, resolvedViewUrl) && previousViewUrl !== resolvedViewUrl;
+          const viewUrlChanged = !!resolvedViewUrl && previousViewUrl !== resolvedViewUrl;
           const goBackContext = UIModule.navService.getGoBackContext() || {};
           const newContext = { ...currentNode.context, ...goBackContext };
 
-          if (hashChanged && !viewGroupContainer.virtualTree && !withoutSync) {
+          if (viewUrlChanged && !viewGroupContainer.virtualTree && !withoutSync) {
             viewGroupContainer.context = newContext;
             viewGroupContainer.updateViewUrl(resolvedViewUrl);
           } else {
             viewGroupContainer.updateContext(newContext, { withoutSync: !!withoutSync });
-            await handleDialogContainers(newContext, !!withoutSync, luigi);
           }
+          // Dialogs (modals/drawer) must be handled for every navigation, independent of how the main container is updated
+          await handleDialogContainers(newContext, !!withoutSync, luigi);
         }
       } else {
         if (!withoutSync) {

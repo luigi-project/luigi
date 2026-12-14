@@ -269,6 +269,10 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
   });
 
   it('does not remove an inactive cached view group when leaving a non-isolated view', async () => {
+    // "cached" means the view group has a preloadUrl; view groups without one are removed when left (see main)
+    mockLuigi.getConfigValue.mockImplementation((key: string) =>
+      key === 'navigation.viewGroupSettings' ? { cached: { preloadUrl: '/cached.html' } } : undefined
+    );
     const cached = createMockContainer('/cached.html');
     cached.viewGroup = 'cached';
     cached.currentNode = { viewUrl: '/cached.html', isolateView: true, viewGroup: 'cached' };
@@ -282,6 +286,91 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
     expect(containerWrapper.contains(cached)).toBe(true);
     expect(cached.style.display).toBe('none');
     expect(active.updateContext).toHaveBeenCalled();
+  });
+
+  describe('node isolateView inside the same view group (core: cached vg iframes are kept)', () => {
+    const navigateIsolatedInSameGroup = async (viewGroupSettings: any) => {
+      mockLuigi.getConfigValue.mockImplementation((key: string) =>
+        key === 'navigation.viewGroupSettings' ? viewGroupSettings : undefined
+      );
+      const existing = createMockContainer('/a.html');
+      existing.viewGroup = 'group';
+      existing.currentNode = { viewUrl: '/a.html', viewGroup: 'group' };
+      containerWrapper.appendChild(existing);
+
+      await UIModule.updateMainContent(
+        { viewUrl: '/b.html', viewGroup: 'group', isolateView: true } as any,
+        mockLuigi
+      );
+
+      return existing;
+    };
+
+    it('keeps a cached (preloadUrl) view group container hidden and resets it to the preloadUrl', async () => {
+      const existing = await navigateIsolatedInSameGroup({ group: { preloadUrl: '/preload.html' } });
+
+      expect(containerWrapper.contains(existing)).toBe(true);
+      expect(existing.style.display).toBe('none');
+      expect(existing.viewurl).toBe('/preload.html');
+      expect(existing.updateContext).not.toHaveBeenCalled();
+      // the isolated view gets its own, new container
+      expect(containerWrapper.children.length).toBe(2);
+    });
+
+    it('removes a view group container without preloadUrl and creates a new isolated container', async () => {
+      const existing = await navigateIsolatedInSameGroup({ group: {} });
+
+      expect(containerWrapper.contains(existing)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+    });
+  });
+
+  describe('back navigation to a preserved view (core skips isolation on isNavigateBack)', () => {
+    const goBackTo = async (opts: { globalIsolate: boolean; nodeIsolate?: boolean }) => {
+      mockLuigi.getConfigValue.mockImplementation((key: string) =>
+        key === 'navigation.defaults.isolateView' ? opts.globalIsolate : undefined
+      );
+      (UIModule as any).navService.getPreservedViewsLength.mockReturnValue(1);
+      (UIModule as any).navService.getGoBackContext.mockReturnValue({ back: true });
+      const preserved = createMockContainer('/a.html');
+      preserved._luigiPreserved = true;
+      preserved.style.display = 'none';
+      preserved.currentNode = { viewUrl: '/a.html', isolateView: opts.nodeIsolate };
+      const current = createMockContainer('/b.html');
+      current.currentNode = { viewUrl: '/b.html', isolateView: opts.nodeIsolate };
+      containerWrapper.append(preserved, current);
+
+      await UIModule.updateMainContent({ viewUrl: '/a.html', isolateView: opts.nodeIsolate } as any, mockLuigi);
+
+      return { preserved, current };
+    };
+
+    it('restores the preserved view without isolation', async () => {
+      const { preserved, current } = await goBackTo({ globalIsolate: false });
+
+      expect(containerWrapper.contains(preserved)).toBe(true);
+      expect(preserved.style.display).toBe('block');
+      expect(containerWrapper.contains(current)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+    });
+
+    it('restores the preserved view when the node has isolateView: true', async () => {
+      const { preserved, current } = await goBackTo({ globalIsolate: false, nodeIsolate: true });
+
+      expect(containerWrapper.contains(preserved)).toBe(true);
+      expect(preserved.style.display).toBe('block');
+      expect(containerWrapper.contains(current)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+    });
+
+    it('restores the preserved view when navigation.defaults.isolateView is true', async () => {
+      const { preserved, current } = await goBackTo({ globalIsolate: true });
+
+      expect(containerWrapper.contains(preserved)).toBe(true);
+      expect(preserved.style.display).toBe('block');
+      expect(containerWrapper.contains(current)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+    });
   });
 
   it('preserves the isolated previous view when preserveView is requested', async () => {
