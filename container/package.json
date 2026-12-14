@@ -13,7 +13,6 @@
   ],
   "scripts": {
     "build": "npm run sync-event-typings && npm run generate-cem && rollup -c",
-    "buildWithCoverage": "npm run sync-event-typings && npm run generate-cem && rollup -c --environment COVERAGE",
     "test": "jest",
     "lint": "eslint src/**/*.*",
     "bundle": "npm run build",
@@ -22,29 +21,20 @@
     "copyLuigiClient": "cp ../client/public/luigi-client.js test-app/iframe",
     "copyLuigiElement": "cp ../client/src/luigi-element.js test-app/compound",
     "serve": "npm run build && npm run copyLuigiClient && npm run copyLuigiElement && npm run copyBundle && node ../scripts/tools/simple-server/cli.mjs test-app --port 8080 --cors --quiet --no-reload",
-    "serve-test": "npm run buildWithCoverage && npm run copyLuigiClient && npm run copyLuigiElement && npm run copyBundle && node ../scripts/tools/simple-server/cli.mjs test-app --port 8080 --cors --quiet --no-reload",
     "bundle:watch": "chokidar \"src/**/*.*\" -c \"npm run build && npm run copyBundle\"",
-    "bundle:test": "chokidar \"src/**/*.*\" -c \"npm run buildWithCoverage && npm run copyBundle\"",
     "start": "concurrently -k \"npm run serve\" \"npm run bundle:watch\"",
-    "start-test": "concurrently -k \"npm run serve-test\" \"npm run bundle:test\"",
     "start-examples": "npm run copyBundle && node ../scripts/tools/simple-server/cli.mjs examples --port 2222 --cors --quiet --no-reload",
-    "start-examples-test": "npm run buildWithCoverage && npm run copyBundle && node ../scripts/tools/simple-server/cli.mjs examples --port 2222 --cors --quiet --no-reload",
     "cypress-headless": "cypress run -c video=false",
     "cypress-browser": "cypress open --e2e --browser chrome -c video=false",
-    "nyc-instrument": "npx nyc instrument --compact=false ./src ./instrumented --delete --complete-copy",
-    "nyc-report": "npx nyc report --reporter=json-summary --reporter=lcov --reporter=text --report-dir=e2e-coverage",
     "release": "node --disable-proto=delete release-cli.js",
     "replace-version-in-docu": "node --disable-proto=delete prepareNextRelease.js",
     "sync-event-typings": "cp src/constants/communication.ts typings/constants/events.d.ts",
-    "coverage-summary": "node --disable-proto=delete coverage-summary/generate-summary.js > coverage-summary/index.html",
     "generate-cem": "node --disable-proto=delete generateCEM.js"
   },
   "devDependencies": {
     "@babel/preset-env": "7.29.0",
     "@babel/preset-typescript": "7.28.5",
-    "@cypress/code-coverage": "4.0.1",
     "@happy-dom/jest-environment": "21.0.4",
-    "@istanbuljs/nyc-config-typescript": "1.0.2",
     "@rollup/plugin-commonjs": "28.0.0",
     "@rollup/plugin-node-resolve": "15.3.0",
     "@rollup/plugin-terser": "1.0.0",
@@ -62,7 +52,6 @@
     "eslint": "9.39.3",
     "eslint-plugin-svelte": "3.23.0",
     "jest": "30.5.2",
-    "nyc": "17.1.0",
     "rollup": "2.80.0",
     "rollup-plugin-livereload": "2.0.5",
     "rollup-plugin-svelte": "7.2.3",
@@ -74,19 +63,6 @@
     "typescript": "5.1.6",
     "typescript-eslint": "8.74.0",
     "yaml": "1.10.3"
-  },
-  "nyc": {
-    "extends": "@istanbuljs/nyc-config-typescript",
-    "check-coverage": true,
-    "exclude": [
-      "node_modules",
-      "src/global.d.ts",
-      "src/*.svelte"
-    ],
-    "include": [
-      "src/**/*.ts"
-    ],
-    "report-dir": "e2e-coverage"
   },
   "overrides_comment": "Jest pulls vulnerable glob 10/13 and minimatch 7-11.0.7 via test-exclude. Range overrides bump glob [9,14.0.6) to ^14.0.6 and minimatch [7,11.0.8) to ^11.0.8. Remove when Jest ships patched deps.",
   "overrides": {

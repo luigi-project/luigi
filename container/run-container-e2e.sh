@@ -15,27 +15,13 @@ killWebserver 8080 || true
 # simple 'examples' app runs on 2222 port
 killWebserver 2222 || true
 
-if [ "$1" == "coverage" ]; then
-  # Instrument code for coverage
-  npm run nyc-instrument
+# Start the first server for 'examples' app in the background (&=background)
+npm run start-examples &
+WS_FID_PID=$!
 
-  # Start the first server for 'examples' app in the background (&=background)
-  npm run start-examples-test &
-  WS_FID_PID=$!
-
-  # Start the second server for 'test-app' in the background
-  npm run start-test &
-  EXAMPLES_FID_PID=$!
-
-else
-  # Start the first server for 'examples' app in the background (&=background)
-  npm run start-examples &
-  WS_FID_PID=$!
-
-  # Start the second server for 'test-app' in the background
-  npm run start &
-  EXAMPLES_FID_PID=$!
-fi
+# Start the second server for 'test-app' in the background
+npm run start &
+EXAMPLES_FID_PID=$!
 
 # sleep for 30 seconds to wait for both servers to be fired up
 sleep 30

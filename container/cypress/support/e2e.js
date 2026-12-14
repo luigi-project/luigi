@@ -1,1 +1,1 @@
-import '@cypress/code-coverage/support';
+// Cypress e2e support file - loaded before every spec.
