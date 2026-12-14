@@ -18,16 +18,11 @@ on:
         options:
           - stable
           - nightly
-          - rc
           - container
           - headless
           - client-support-angular
           - client-support-ui5
           - auth-oidc-pkce
-      nightly_version:
-        description: 'For rc mode only, e.g. 2.0.0-rc1'
-        type: string
-        required: false
 
 permissions:
   contents: read
@@ -44,13 +39,13 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     needs: prepare
-    if: github.repository == 'luigi-project/luigi'
+    environment: npm-publish
+    if: github.repository == 'luigi-project/luigi' && !(inputs.mode == 'stable' && github.ref_type != 'tag')
     permissions:
       contents: read
       id-token: write
     env:
       MODE: ${{ inputs.mode }}
-      NIGHTLY_VERSION: ${{ inputs.nightly_version }}
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
@@ -73,6 +68,5 @@ jobs:
             client-support-angular)  bash ./scripts/npmPublish.sh luigi-client-support-angular-release ;;
             client-support-ui5)      bash ./scripts/npmPublish.sh luigi-client-support-ui5-release ;;
             auth-oidc-pkce)          bash ./scripts/npmPublish.sh auth-oidc-pkce-plugin-release ;;
-            nightly)                 cd scripts && npm ci && NIGHTLY=true npm run release && npm run publish:nightly ;;
-            rc)                      cd scripts && npm ci && npm run release && npm run publish:nightly ;;
+            nightly)                 cd scripts && npm ci && NIGHTLY=true npm run release && NIGHTLY_RELEASE_ALL=true npm run publish:nightly ;;
           esac
