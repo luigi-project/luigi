@@ -193,21 +193,24 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
   it.each([
     ['node-level isolation', { viewUrl: '/shared.html', isolateView: true }, false],
     ['global isolation', { viewUrl: '/shared.html' }, true]
-  ])('creates a new container when leaving %s for a non-isolated node with the same URL', async (_label, previousNode, globalIsolation) => {
-    mockLuigi.getConfigValue.mockImplementation((key: string) =>
-      key === 'navigation.defaults.isolateView' ? globalIsolation : undefined
-    );
-    const existingContainer = createMockContainer('/shared.html');
-    existingContainer.currentNode = previousNode;
-    containerWrapper.appendChild(existingContainer);
+  ])(
+    'creates a new container when leaving %s for a non-isolated node with the same URL',
+    async (_label, previousNode, globalIsolation) => {
+      mockLuigi.getConfigValue.mockImplementation((key: string) =>
+        key === 'navigation.defaults.isolateView' ? globalIsolation : undefined
+      );
+      const existingContainer = createMockContainer('/shared.html');
+      existingContainer.currentNode = previousNode;
+      containerWrapper.appendChild(existingContainer);
 
-    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi);
+      await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi);
 
-    expect(containerWrapper.contains(existingContainer)).toBe(false);
-    expect(containerWrapper.children.length).toBe(1);
-    expect((containerWrapper.firstElementChild as any).viewurl).toBe('/shared.html');
-    expect(existingContainer.updateContext).not.toHaveBeenCalled();
-  });
+      expect(containerWrapper.contains(existingContainer)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+      expect((containerWrapper.firstElementChild as any).viewurl).toBe('/shared.html');
+      expect(existingContainer.updateContext).not.toHaveBeenCalled();
+    }
+  );
 
   it('uses the node stored on a newly created container when leaving an isolated view', async () => {
     const previousNode = { viewUrl: '/shared.html', isolateView: true } as any;
@@ -227,7 +230,10 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
     existingContainer.currentNode = { viewUrl: '/shared.html', viewGroup: 'group', isolateView: true };
     containerWrapper.appendChild(existingContainer);
 
-    await UIModule.updateMainContent({ viewUrl: '/shared.html', viewGroup: 'group', isolateView: false } as any, mockLuigi);
+    await UIModule.updateMainContent(
+      { viewUrl: '/shared.html', viewGroup: 'group', isolateView: false } as any,
+      mockLuigi
+    );
 
     expect(containerWrapper.contains(existingContainer)).toBe(false);
     expect(containerWrapper.children.length).toBe(1);
@@ -298,10 +304,7 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
       existing.currentNode = { viewUrl: '/a.html', viewGroup: 'group' };
       containerWrapper.appendChild(existing);
 
-      await UIModule.updateMainContent(
-        { viewUrl: '/b.html', viewGroup: 'group', isolateView: true } as any,
-        mockLuigi
-      );
+      await UIModule.updateMainContent({ viewUrl: '/b.html', viewGroup: 'group', isolateView: true } as any, mockLuigi);
 
       return existing;
     };
@@ -379,7 +382,14 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
     existingContainer.currentNode = { viewUrl: '/shared.html', viewGroup: 'group', isolateView: true };
     containerWrapper.appendChild(existingContainer);
 
-    await UIModule.updateMainContent({ viewUrl: '/next.html', isolateView: false } as any, mockLuigi, {}, false, false, true);
+    await UIModule.updateMainContent(
+      { viewUrl: '/next.html', isolateView: false } as any,
+      mockLuigi,
+      {},
+      false,
+      false,
+      true
+    );
 
     expect(containerWrapper.contains(existingContainer)).toBe(true);
     expect(existingContainer._luigiPreserved).toBe(true);
@@ -392,7 +402,13 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
     existingContainer.currentNode = { viewUrl: '/shared.html', isolateView: true };
     containerWrapper.appendChild(existingContainer);
 
-    await UIModule.updateMainContent({ viewUrl: '/shared.html', isolateView: false } as any, mockLuigi, {}, false, true);
+    await UIModule.updateMainContent(
+      { viewUrl: '/shared.html', isolateView: false } as any,
+      mockLuigi,
+      {},
+      false,
+      true
+    );
 
     expect(containerWrapper.contains(existingContainer)).toBe(false);
     expect(containerWrapper.children.length).toBe(1);
