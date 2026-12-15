@@ -403,7 +403,8 @@ export const UIModule = {
     luigiParams?: LuigiParams,
     withoutSync?: boolean,
     preventContextUpdate?: boolean,
-    preserveView?: boolean
+    preserveView?: boolean,
+    isNavigateBack?: boolean
   ) => {
     const userSettingGroups = await luigi.readUserSettings();
     const hasUserSettings =
@@ -442,9 +443,10 @@ export const UIModule = {
 
         const isSameViewGroup = !!currentNode.viewGroup && element.viewGroup === currentNode.viewGroup;
         const nextViewIsolated = hasIsolatedView(currentNode.isolateView, isSameViewGroup, isolateAllViews);
-        // A preserved view is restored when navigating back. Like core (isNavigateBack / pvSituation),
-        // isolation does not apply to that case, otherwise goBack would lose the preserved view.
-        const isolatedForReuse = nextViewIsolated && !(element as any)._luigiPreserved;
+        // Navigating back restores a preserved view. Like core (isNavigateBack / pvSituation), isolation
+        // does not apply to that case, otherwise goBack would lose the preserved view. A forward navigation
+        // to the same URL is not a restore and stays isolated.
+        const isolatedForReuse = nextViewIsolated && !(isNavigateBack && (element as any)._luigiPreserved);
         const previousNode = element.currentNode;
         const isSamePreviousViewGroup =
           isSameViewGroup &&

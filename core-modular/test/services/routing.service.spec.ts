@@ -328,6 +328,7 @@ describe('Routing Service', () => {
         customParams,
         false,
         false,
+        false,
         false
       );
     });
@@ -360,6 +361,7 @@ describe('Routing Service', () => {
         customParams,
         false,
         false,
+        false,
         false
       );
     });
@@ -389,7 +391,7 @@ describe('Routing Service', () => {
       expect(mockConnector.renderTopNav).toHaveBeenCalled();
       expect(mockConnector.renderLeftNav).toHaveBeenCalled();
       expect(mockConnector.renderTabNav).toHaveBeenCalled();
-      expect(UIModule.updateMainContent).toHaveBeenCalledWith({}, mockLuigi, customParams, false, false, false);
+      expect(UIModule.updateMainContent).toHaveBeenCalledWith({}, mockLuigi, customParams, false, false, false, false);
     });
 
     it('should not call onNodeChange if current node has not changed', async () => {
@@ -446,7 +448,7 @@ describe('Routing Service', () => {
       await routingService.handleRouteChange({ path: '/abc', query: 'foo=bar' }, true, false);
 
       expect(featureToggleSpy).toHaveBeenCalled();
-      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, false, false);
+      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, false, false, false);
     });
 
     it('should handle route change without sync and preventContextUpdate and call UI module', async () => {
@@ -462,7 +464,7 @@ describe('Routing Service', () => {
       await routingService.handleRouteChange({ path: '/abc', query: 'foo=bar' }, true, true);
 
       expect(featureToggleSpy).toHaveBeenCalled();
-      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, true, false);
+      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, true, false, false);
     });
 
     it('should handle route change without sync, preventContextUpdate and preserveView and call UI module', async () => {
@@ -478,7 +480,7 @@ describe('Routing Service', () => {
       await routingService.handleRouteChange({ path: '/abc', query: 'foo=bar' }, true, true, true);
 
       expect(featureToggleSpy).toHaveBeenCalled();
-      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, true, true);
+      expect(UIModule.updateMainContent).toHaveBeenCalledWith(fakeNode, mockLuigi, customParams, true, true, true, false);
     });
   });
 

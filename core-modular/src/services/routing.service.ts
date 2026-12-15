@@ -63,6 +63,7 @@ export class RoutingService {
     if (luigiConfig.routing?.useHashRouting) {
       EventListenerHelpers.addEventListener('hashchange', async (ev: HashChangeEvent) => {
         const preserveView = !!(ev as any)?.detail?.preserveView;
+        const isNavigateBack = !!(ev as any)?.detail?.isNavigateBack;
         const preventContextUpdate = !!(ev as any)?.detail?.preventContextUpdate;
         const withoutSync = !!(ev as any)?.detail?.withoutSync;
 
@@ -74,13 +75,15 @@ export class RoutingService {
           RoutingHelpers.getCurrentPath(this.luigi, true, true),
           withoutSync,
           preventContextUpdate,
-          preserveView
+          preserveView,
+          isNavigateBack
         );
       });
       this.handleRouteChange(RoutingHelpers.getCurrentPath(this.luigi, true, true));
     } else {
       EventListenerHelpers.addEventListener('popstate', async (ev: PopStateEvent) => {
         const preserveView = !!(ev as any)?.detail?.preserveView;
+        const isNavigateBack = !!(ev as any)?.detail?.isNavigateBack;
         const preventContextUpdate = !!(ev as any)?.detail?.preventContextUpdate;
         const withoutSync = !!(ev as any)?.detail?.withoutSync;
 
@@ -92,7 +95,8 @@ export class RoutingService {
           RoutingHelpers.getCurrentPath(this.luigi, false, true),
           withoutSync,
           preventContextUpdate,
-          preserveView
+          preserveView,
+          isNavigateBack
         );
       });
       this.handleRouteChange(RoutingHelpers.getCurrentPath(this.luigi, false, true));
@@ -105,13 +109,15 @@ export class RoutingService {
    * @param {boolean} withoutSync - disables the navigation handling for a single navigation request
    * @param {boolean} preventContextUpdate - make no context update being triggered
    * @param {boolean} preserveView - preserve a view by setting it to true
+   * @param {boolean} isNavigateBack - the route change navigates back to a preserved view, view isolation is skipped
    * @returns {Promise<void>} A promise that resolves when route change is complete.
    */
   async handleRouteChange(
     routeInfo: { path: string; query: string },
     withoutSync = false,
     preventContextUpdate = false,
-    preserveView = false
+    preserveView = false,
+    isNavigateBack = false
   ): Promise<void> {
     const path = routeInfo.path;
     const query = routeInfo.query;
@@ -205,7 +211,8 @@ export class RoutingService {
         luigiParams,
         withoutSync,
         preventContextUpdate,
-        preserveView
+        preserveView,
+        isNavigateBack
       );
       this.previousPathData = pathData;
     }

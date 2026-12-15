@@ -1115,6 +1115,26 @@ describe('NavigationService', () => {
       window.location.hash = originalHash;
     });
 
+    it('should dispatch CustomEvent with isNavigateBack detail instead of setting location.hash (a native hashchange has no detail)', async () => {
+      luigiMock.getConfig.mockReturnValue({ routing: { useHashRouting: true } });
+
+      const pushStateSpy = jest.spyOn(window.history, 'pushState').mockImplementation(() => {});
+      const dispatchEventSpy = jest.spyOn(window, 'dispatchEvent').mockImplementation(() => true);
+      const originalHash = window.location.hash;
+
+      await navigationService.handleNavigationRequest({ path: '/projects', withoutSync: false, isNavigateBack: true });
+
+      const dispatchedEvent = dispatchEventSpy.mock.calls[0][0] as CustomEvent;
+
+      expect(window.location.hash).toBe(originalHash);
+      expect(pushStateSpy).toHaveBeenCalledWith({ path: '/#/projects' }, '', '/#/projects');
+      expect(dispatchedEvent.type).toEqual('hashchange');
+      expect(dispatchedEvent.detail.isNavigateBack).toBe(true);
+
+      pushStateSpy.mockRestore();
+      dispatchEventSpy.mockRestore();
+    });
+
     it('should dispatch CustomEvent with preventContextUpdate detail instead of setting location.hash directly', async () => {
       luigiMock.getConfig.mockReturnValue({ routing: { useHashRouting: true } });
 
@@ -1140,6 +1160,7 @@ describe('NavigationService', () => {
 
       expect(dispatchedEvent.type).toEqual('hashchange');
       expect(dispatchedEvent.detail).toEqual({
+        isNavigateBack: false,
         preserveView: false,
         preventContextUpdate: true,
         preventHistoryEntry: false,
@@ -1208,6 +1229,7 @@ describe('NavigationService', () => {
 
       expect(dispatchedEvent.type).toEqual('popstate');
       expect(dispatchedEvent.detail).toEqual({
+        isNavigateBack: false,
         preserveView: false,
         preventContextUpdate: false,
         preventHistoryEntry: false,
@@ -1252,6 +1274,7 @@ describe('NavigationService', () => {
 
       expect(dispatchedEvent.type).toEqual('popstate');
       expect(dispatchedEvent.detail).toEqual({
+        isNavigateBack: false,
         preserveView: false,
         preventContextUpdate: false,
         preventHistoryEntry: true,
@@ -3177,7 +3200,8 @@ describe('NavigationService', () => {
       expect(prepareGoBackContextForNavigationSpy).toHaveBeenCalledWith(ctx);
       expect(handleNavigationRequestSpy).toHaveBeenCalledWith({
         path: '/current-route',
-        withoutSync: false
+        withoutSync: false,
+        isNavigateBack: true
       });
     });
 

@@ -329,7 +329,7 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
   });
 
   describe('back navigation to a preserved view (core skips isolation on isNavigateBack)', () => {
-    const goBackTo = async (opts: { globalIsolate: boolean; nodeIsolate?: boolean }) => {
+    const goBackTo = async (opts: { globalIsolate: boolean; nodeIsolate?: boolean; isNavigateBack?: boolean }) => {
       mockLuigi.getConfigValue.mockImplementation((key: string) =>
         key === 'navigation.defaults.isolateView' ? opts.globalIsolate : undefined
       );
@@ -343,7 +343,15 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
       current.currentNode = { viewUrl: '/b.html', isolateView: opts.nodeIsolate };
       containerWrapper.append(preserved, current);
 
-      await UIModule.updateMainContent({ viewUrl: '/a.html', isolateView: opts.nodeIsolate } as any, mockLuigi);
+      await UIModule.updateMainContent(
+        { viewUrl: '/a.html', isolateView: opts.nodeIsolate } as any,
+        mockLuigi,
+        {},
+        false,
+        false,
+        false,
+        opts.isNavigateBack ?? true
+      );
 
       return { preserved, current };
     };
@@ -372,6 +380,26 @@ describe('UIModule.updateMainContent - context updates and isolation', () => {
       expect(containerWrapper.contains(preserved)).toBe(true);
       expect(preserved.style.display).toBe('block');
       expect(containerWrapper.contains(current)).toBe(false);
+      expect(containerWrapper.children.length).toBe(1);
+    });
+
+    it.each([
+      ['node isolateView: true', { globalIsolate: false, nodeIsolate: true }],
+      ['navigation.defaults.isolateView: true', { globalIsolate: true }]
+    ])('does not restore the preserved view on a forward navigation to the same URL (%s)', async (_label, opts) => {
+      const { preserved } = await goBackTo({ ...opts, isNavigateBack: false });
+
+      expect(containerWrapper.contains(preserved)).toBe(true);
+      expect(preserved.style.display).toBe('none');
+      expect(preserved._luigiPreserved).toBe(true);
+      // the isolated view gets its own, new container
+      expect([...containerWrapper.children].some((child) => child !== preserved)).toBe(true);
+    });
+
+    it('still restores the preserved view on a forward navigation when the view is not isolated', async () => {
+      const { preserved } = await goBackTo({ globalIsolate: false, isNavigateBack: false });
+
+      expect(preserved.style.display).toBe('block');
       expect(containerWrapper.children.length).toBe(1);
     });
   });
