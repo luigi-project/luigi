@@ -249,6 +249,10 @@ export const CommunicationModule = {
           eventPayload = JSON.stringify(eventPayload);
         }
 
+        if (typeof event.payload === 'object' && typeof event.detail === 'undefined') {
+          eventPayload = undefined;
+        }
+
         serviceRegistry.get(NavigationService).handleGoBackRequest(eventPayload);
       }
     });
