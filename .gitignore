@@ -5,8 +5,7 @@ node_modules
 # IDEs
 .idea
 .angulardoc.json
-.vscode/diff
-.vscode/settings.json
+.vscode
 .vs
 
 .changelog
