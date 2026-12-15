@@ -1,38 +1,40 @@
 const fs = require('fs');
+const { execSync } = require('child_process');
 const readline = require('readline');
 const packageJson = require('./projects/client-support-angular/package.json');
 const color = require('cli-color');
 
-const GITHUB_API_URL = 'https://api.github.com';
-const GITHUB_OWNER = 'luigi-project';
-const GITHUB_REPO = 'luigi';
-const GITHUB_TOKEN = process.env.GITHUB_AUTH;
+const GITHUB_REPO = 'luigi-project/luigi';
 
 const NPM_PACKAGE_NAME = '@luigi-project/client-support-angular';
 const TAG_PREFIX = 'client-support-angular/v';
 const PR_LABEL = 'client-support-lib-angular';
 
-const listReleases = async () => {
+/**
+ * Runs the GitHub CLI and returns the parsed JSON output.
+ * Requires `gh` to be installed and authenticated (`gh auth login`).
+ */
+function ghJson(args) {
   try {
-    const url = `${GITHUB_API_URL}/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        Accept: 'application/vnd.github.v3+json'
-      }
+    const out = execSync(`gh ${args}`, {
+      encoding: 'utf8',
+      maxBuffer: 50 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe']
     });
-
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
+    return JSON.parse(out);
   } catch (error) {
-    console.error('Fetch error:', error.message);
+    throw new Error(
+      `GitHub CLI call failed (is gh installed and authenticated?): gh ${args}\n${error.stderr || error.message}`
+    );
   }
-};
+}
+
+/**
+ * Latest releases (core and all packages), newest first.
+ * The limit is high because the releases of the different packages are interleaved.
+ * @returns {Array<{tagName: string, publishedAt: string}>}
+ */
+const listReleases = () => ghJson(`release list --repo ${GITHUB_REPO} --limit 200 --json tagName,publishedAt`);
 
 const getNpmPublishDate = async (version) => {
   try {
@@ -48,59 +50,19 @@ const getNpmPublishDate = async (version) => {
   }
 };
 
-const listPullRequests = async (params) => {
-  let allPulls = [];
-  let page = 1;
-  const perPage = 100;
-
-  try {
-    while (true) {
-      const queryString = new URLSearchParams({ ...params, per_page: perPage, page }).toString();
-      const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_OWNER}/${GITHUB_REPO}/pulls?${queryString}`, {
-        headers: {
-          Authorization: `Bearer ${GITHUB_TOKEN}`,
-          Accept: 'application/vnd.github.v3+json'
-        },
-        method: 'GET'
-      });
-
-      if (!response.ok) {
-        throw new Error(`HTTP Error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      allPulls = allPulls.concat(data);
-
-      if (data.length < perPage) {
-        break;
-      }
-      page++;
-    }
-
-    return allPulls;
-  } catch (error) {
-    console.error('Fetch error:', error.message);
-  }
-};
+/**
+ * Pull requests merged into the repository, newest first.
+ * @returns {Array<Object>} PRs with number, title, url, author, labels, mergedAt
+ */
+const listMergedPullRequests = () =>
+  ghJson(`pr list --repo ${GITHUB_REPO} --state merged --limit 500 --json number,title,url,author,labels,mergedAt`);
 
 const logWarning = (str) => console.log(color.yellow.bold(str));
 const logSuccess = (str) => console.log(color.green.bold(str));
 const logError = (str) => console.log(color.redBright.bold(str));
 
-async function getAngularReleases() {
-  try {
-    const releases = await listReleases();
-    if (!Array.isArray(releases)) {
-      console.error('Releases is not an array');
-      return [];
-    }
-
-    const angularReleases = releases.filter((release) => release.tag_name.startsWith(TAG_PREFIX));
-    return angularReleases;
-  } catch (error) {
-    console.error('Can not fetch client-support-angular releases.', error.message);
-    return [];
-  }
+function getAngularReleases() {
+  return listReleases().filter((release) => release.tagName.startsWith(TAG_PREFIX));
 }
 
 function getCurrentDate() {
@@ -127,7 +89,9 @@ function updateVersionInPkgJson(version) {
 
 function formatPullRequests(pullRequests) {
   return pullRequests
-    .map((pr) => `* [#${pr.number}](${pr.html_url}) ${pr.title} ([@${pr.user.login}](${pr.user.html_url}))`)
+    .map(
+      (pr) => `* [#${pr.number}](${pr.url}) ${pr.title} ([@${pr.author.login}](https://github.com/${pr.author.login}))`
+    )
     .join('\n');
 }
 
@@ -142,7 +106,7 @@ function categorizePullRequests(pullRequests, publishedAt) {
   pullRequests.forEach((pr) => {
     const labels = pr.labels.map((label) => label.name);
 
-    if (labels.includes(PR_LABEL) && pr.merged_at > publishedAt) {
+    if (labels.includes(PR_LABEL) && pr.mergedAt > publishedAt) {
       if (labels.includes('breaking')) {
         categorizedPulls.breakingPulls.push(pr);
       } else if (labels.includes('bug')) {
@@ -159,8 +123,13 @@ function categorizePullRequests(pullRequests, publishedAt) {
 }
 
 async function prepareRelease() {
-  const angularReleases = await getAngularReleases();
-  const lastRelease = angularReleases[0];
+  let lastRelease;
+  try {
+    lastRelease = getAngularReleases()[0];
+  } catch (error) {
+    logError(`Can not fetch client-support-angular releases.\n${error.message}`);
+    process.exit(1);
+  }
 
   if (!lastRelease) {
     logError('No previous client-support-angular release found on GitHub.');
@@ -168,14 +137,14 @@ async function prepareRelease() {
     return;
   }
 
-  const currentVersion = lastRelease.tag_name.replace(TAG_PREFIX, '');
+  const currentVersion = lastRelease.tagName.replace(TAG_PREFIX, '');
   const publishedAt = await getNpmPublishDate(currentVersion);
 
   if (!publishedAt) {
     logWarning(`Could not find npm publish date for version ${currentVersion}. Using GitHub release date as fallback.`);
   }
 
-  const filterDate = publishedAt || lastRelease.published_at;
+  const filterDate = publishedAt || lastRelease.publishedAt;
   console.log(`Last release: ${currentVersion} (published: ${filterDate})\n`);
 
   const rl = readline.createInterface({
@@ -199,7 +168,7 @@ async function prepareRelease() {
     updateVersionInPkgJson(version);
 
     try {
-      const pullRequests = await listPullRequests({ state: 'closed' });
+      const pullRequests = listMergedPullRequests();
       const { breakingPulls, enhancementPulls, bugPulls, noLabelPulls } = categorizePullRequests(
         pullRequests,
         filterDate
@@ -212,13 +181,13 @@ async function prepareRelease() {
       const changelogPath = './CHANGELOG.md';
 
       const tagPattern = /^client-support-angular\/v[\d.]+$/;
-      if (!tagPattern.test(lastRelease.tag_name)) {
-        logError(`Unexpected tag format: ${lastRelease.tag_name}`);
+      if (!tagPattern.test(lastRelease.tagName)) {
+        logError(`Unexpected tag format: ${lastRelease.tagName}`);
         rl.close();
         return;
       }
 
-      const lastline = `\n[v${version}]: https://github.com/luigi-project/luigi/compare/${lastRelease.tag_name}...${TAG_PREFIX}${version}`;
+      const lastline = `\n[v${version}]: https://github.com/luigi-project/luigi/compare/${lastRelease.tagName}...${TAG_PREFIX}${version}`;
 
       fs.readFileSync(changelogPath, 'utf8');
       fs.appendFileSync(changelogPath, lastline, 'utf8');

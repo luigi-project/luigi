@@ -1,4 +1,5 @@
 const fs = require('fs');
+const { execSync } = require('child_process');
 const readline = require('readline');
 const packageJson = require('./public/package.json');
 const color = require('cli-color');
@@ -15,56 +16,40 @@ function compareVersions(a, b) {
   return 0;
 }
 
-const GITHUB_API_URL = 'https://api.github.com';
-const GITHUB_OWNER = 'luigi-project';
-const GITHUB_REPO = 'luigi';
-const GITHUB_TOKEN = process.env.GITHUB_AUTH;
+const GITHUB_REPO = 'luigi-project/luigi';
 
-const listReleases = async () => {
+/**
+ * Runs the GitHub CLI and returns the parsed JSON output.
+ * Requires `gh` to be installed and authenticated (`gh auth login`).
+ */
+function ghJson(args) {
   try {
-    const url = `${GITHUB_API_URL}/repos/${GITHUB_OWNER}/${GITHUB_REPO}/releases`;
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        Accept: 'application/vnd.github.v3+json'
-      }
+    const out = execSync(`gh ${args}`, {
+      encoding: 'utf8',
+      maxBuffer: 50 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe']
     });
-
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-    return data;
+    return JSON.parse(out);
   } catch (error) {
-    console.error('Fetch error:', error.message);
+    throw new Error(
+      `GitHub CLI call failed (is gh installed and authenticated?): gh ${args}\n${error.stderr || error.message}`
+    );
   }
-};
+}
 
-const listPullRequests = async (params) => {
-  const queryString = params ? new URLSearchParams(params).toString() : '';
+/**
+ * Latest releases (core and container), newest first.
+ * The limit is high because container releases are interleaved with core releases.
+ * @returns {Array<{tagName: string, publishedAt: string}>}
+ */
+const listReleases = () => ghJson(`release list --repo ${GITHUB_REPO} --limit 200 --json tagName,publishedAt`);
 
-  try {
-    const response = await fetch(`${GITHUB_API_URL}/repos/${GITHUB_OWNER}/${GITHUB_REPO}/pulls?${queryString}`, {
-      headers: {
-        Authorization: `Bearer ${GITHUB_TOKEN}`,
-        Accept: 'application/vnd.github.v3+json'
-      },
-      method: 'GET'
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    console.error('Fetch error:', error.message);
-  }
-};
+/**
+ * Pull requests merged into the repository, newest first.
+ * @returns {Array<Object>} PRs with number, title, url, author, labels, mergedAt
+ */
+const listMergedPullRequests = () =>
+  ghJson(`pr list --repo ${GITHUB_REPO} --state merged --limit 500 --json number,title,url,author,labels,mergedAt`);
 
 const logWarning = (str) => console.log(color.yellow.bold(str));
 const logSuccess = (str) => console.log(color.green.bold(str));
@@ -74,21 +59,8 @@ const logError = (str) => console.log(color.redBright.bold(str));
  * Fetch the container releases and return them in an array
  * @returns array of releases
  */
-async function getContainerReleases() {
-  try {
-    const releases = await listReleases();
-    if (!Array.isArray(releases)) {
-      console.error('Releases is not an array');
-      return [];
-    }
-
-    const containerReleases = releases.filter((release) => release.tag_name.startsWith('container/v'));
-
-    return containerReleases;
-  } catch (error) {
-    console.error('Can not fetch container releases.', error.message);
-    return [];
-  }
+function getContainerReleases() {
+  return listReleases().filter((release) => release.tagName.startsWith('container/v'));
 }
 
 /**
@@ -131,7 +103,9 @@ function updateVersionInPgkJson(version) {
  */
 function formatPullRequests(pullRequests) {
   return pullRequests
-    .map((pr) => `* [#${pr.number}](${pr.html_url}) ${pr.title} ([@${pr.user.login}](${pr.user.html_url}))`)
+    .map(
+      (pr) => `* [#${pr.number}](${pr.url}) ${pr.title} ([@${pr.author.login}](https://github.com/${pr.author.login}))`
+    )
     .join('\n');
 }
 
@@ -158,7 +132,7 @@ function categorizePullRequests(pullRequests, lastContainerRelease) {
   pullRequests.forEach((pr) => {
     const labels = pr.labels.map((label) => label.name);
 
-    if (labels.includes('container') && pr.merged_at > lastContainerRelease.published_at) {
+    if (labels.includes('container') && pr.mergedAt > lastContainerRelease.publishedAt) {
       if (labels.includes('breaking')) {
         categorizedPulls.breakingPulls.push(pr);
       } else if (labels.includes('bug')) {
@@ -178,14 +152,24 @@ function categorizePullRequests(pullRequests, lastContainerRelease) {
  * Update package.json and add changes to changelog
  */
 async function prepareRelease() {
-  const lastContainerRelease = (await getContainerReleases())[0];
+  let lastContainerRelease;
+  try {
+    lastContainerRelease = getContainerReleases()[0];
+  } catch (error) {
+    logError(`Can not fetch container releases.\n${error.message}`);
+    process.exit(1);
+  }
+  if (!lastContainerRelease) {
+    logError('No previous container release (tag container/v...) found.');
+    process.exit(1);
+  }
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout
   });
 
   const question = color.bold.cyan(
-    `Version you want to release (current version ${lastContainerRelease.tag_name.replace('container/v', '')})? `
+    `Version you want to release (current version ${lastContainerRelease.tagName.replace('container/v', '')})? `
   );
   rl.question(question, async (version) => {
     if (compareVersions(packageJson.version, version) >= 0) {
@@ -201,7 +185,7 @@ async function prepareRelease() {
     updateVersionInPgkJson(version);
 
     try {
-      const pullRequests = await listPullRequests({ state: 'closed' });
+      const pullRequests = listMergedPullRequests();
       const { breakingPulls, enhancementPulls, bugPulls, noLabelPulls } = categorizePullRequests(
         pullRequests,
         lastContainerRelease
@@ -214,7 +198,7 @@ async function prepareRelease() {
       const changelogPath = './CHANGELOG.md';
 
       //Add compare link to the end of the file
-      const lastline = `\n[v${version}]: https://github.com/luigi-project/luigi/compare/${lastContainerRelease.tag_name}...container/v${version}`;
+      const lastline = `\n[v${version}]: https://github.com/luigi-project/luigi/compare/${lastContainerRelease.tagName}...container/v${version}`;
 
       //read file before append last line to file, otherwise it will not be written
       fs.readFileSync(changelogPath, 'utf8');

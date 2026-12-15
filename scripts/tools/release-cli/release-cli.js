@@ -8,6 +8,7 @@
  */
 
 import fs from 'fs';
+import { execSync } from 'child_process';
 import path from 'path';
 import semver from 'semver';
 import prompts from 'prompts';
@@ -82,41 +83,49 @@ if (process.env.NIGHTLY === 'true' && !process.env.NIGHTLY_VERSION) {
 /**
  * FNS
  */
-async function getReleases() {
-  const response = await fetch('https://api.github.com/repos/luigi-project/luigi/releases', {
-    headers: {
-      'User-Agent': 'Luigi Release CLI'
-    }
-  });
-  if (!response?.ok) {
-    throw new Error(`GitHub API request failed: ${response.status} ${response.statusText}`);
+const GITHUB_REPO = 'luigi-project/luigi';
+
+/**
+ * PRs with one of these labels belong to other packages with their own release
+ * and are not part of the core changelog.
+ */
+const EXCLUDED_LABELS = ['headless-core', 'container', 'client-support-ui5', 'client-support-lib-angular'];
+
+/**
+ * Runs the GitHub CLI and returns the parsed JSON output.
+ * Requires `gh` to be installed and authenticated (`gh auth login`, or GH_TOKEN in CI).
+ */
+function ghJson(args) {
+  try {
+    const out = execSync(`gh ${args}`, {
+      encoding: 'utf8',
+      maxBuffer: 50 * 1024 * 1024,
+      stdio: ['ignore', 'pipe', 'pipe']
+    });
+    return JSON.parse(out);
+  } catch (error) {
+    throw new Error(
+      `GitHub CLI call failed (is gh installed and authenticated?): gh ${args}\n${error.stderr || error.message}`
+    );
   }
-  const data = await response.json();
-  return data;
 }
 
-async function getPullRequests(params) {
-  const queryString = params ? new URLSearchParams(params).toString() : '';
+/**
+ * Latest releases, newest first.
+ * @returns {Array<{tagName: string, publishedAt: string}>}
+ */
+function getReleases() {
+  return ghJson(`release list --repo ${GITHUB_REPO} --limit 10 --json tagName,publishedAt`);
+}
 
-  try {
-    const response = await fetch(`https://api.github.com/repos/luigi-project/luigi/pulls?${queryString}`, {
-      headers: {
-        Authorization: `Bearer ${process.env.GITHUB_AUTH}`,
-        Accept: 'application/vnd.github.v3+json'
-      },
-      method: 'GET'
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    console.error('Fetch error:', error.message);
-  }
+/**
+ * Pull requests merged into the repository, newest first.
+ * @returns {Array<Object>} PRs with number, title, url, author, labels, mergedAt
+ */
+function getMergedPullRequests() {
+  return ghJson(
+    `pr list --repo ${GITHUB_REPO} --state merged --limit 500 --json number,title,url,author,labels,mergedAt`
+  );
 }
 
 function getVersion(pkg) {
@@ -207,12 +216,15 @@ function addToChangelog(versionText, changelog, lastline) {
  */
 function formatPullRequests(pullRequests) {
   return pullRequests
-    .map((pr) => `* [#${pr.number}](${pr.html_url}) ${pr.title} ([@${pr.user.login}](${pr.user.html_url}))`)
+    .map(
+      (pr) => `* [#${pr.number}](${pr.url}) ${pr.title} ([@${pr.author.login}](https://github.com/${pr.author.login}))`
+    )
     .join('\n');
 }
 
 /**
  * Categorizes a list of pull requests based on their labels and whether they have been merged since the last release.
+ * Pull requests with a label from EXCLUDED_LABELS are skipped.
  *
  * @param {Array<Object>} pullRequests - An array of pull request objects to be categorized based on the label.
  * @param {Object} lastRelease - An object representing the last release.
@@ -236,7 +248,11 @@ function categorizePullRequests(pullRequests, lastRelease) {
   pullRequests.forEach((pr) => {
     const labels = pr.labels.map((label) => label.name);
 
-    if (pr.merged_at > lastRelease.published_at) {
+    if (labels.some((label) => EXCLUDED_LABELS.includes(label))) {
+      return;
+    }
+
+    if (pr.mergedAt > lastRelease.publishedAt) {
       if (labels.includes('breaking')) {
         categorizedPulls.breakingPulls.push(pr);
       } else if (labels.includes('bug')) {
@@ -261,9 +277,10 @@ function categorizePullRequests(pullRequests, lastRelease) {
 (async () => {
   logHeadline('Preparing new release.');
 
-  const allReleases = await getReleases();
+  // releases are only needed for the changelog, which nightly builds skip (no gh/GH_TOKEN needed in CI)
+  const allReleases = process.env.NIGHTLY === 'true' ? [] : getReleases();
   const lastRelease = allReleases[0];
-  const releases = allReleases.map((r) => r.tag_name).filter((_, i) => i <= 8);
+  const releases = allReleases.map((r) => r.tagName).filter((_, i) => i <= 8);
   const nextVersion = getNextVersion();
 
   // NIGHTLY BUILD
@@ -331,7 +348,7 @@ function categorizePullRequests(pullRequests, lastRelease) {
   if (input.changelog) {
     const prevVersion = releases[input.prevVersion];
     const versionText = '## [v' + input.version + ']';
-    const pullRequests = await getPullRequests({ state: 'closed' });
+    const pullRequests = getMergedPullRequests();
     const { breakingPulls, enhancementPulls, bugPulls, internalPulls } = categorizePullRequests(
       pullRequests,
       lastRelease
