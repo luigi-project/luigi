@@ -28,5 +28,5 @@ To run the test suite:
 
     or in headless mode
 
-    - Make sure that `examples` app is running: `npm run start-examples-test`
+    - Make sure that `examples` app is running: `npm run start-examples`
     - then, in another terminal run `npm run cypress-headless`

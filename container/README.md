@@ -41,23 +41,11 @@ You can find simple examples that use [webcomponents](https://github.com/luigi-p
 An example can be found at [./examples/compound-container/index.html](https://github.com/luigi-project/luigi/tree/main/container/examples/compound-container).
 
 ## Code coverage
-It is possible to get code coverage stats for both unit and e2e tests. In the first step trigger unit tests by running the following commands:
+Unit test coverage is collected by Jest. Run the unit tests to generate a report:
 
 ```
 npm install
 npm run test
 ```
 
-After running unit tests execute the following bash script to trigger e2e tests in code coverage mode:
-
-```
-./run-container-e2e.sh
-```
-
-When both `coverage` and `e2e-coverage` folders are present in the main directory then a summary report might be created by running the following command:
-
-```
-npm run coverage-summary
-```
-
-New HTML file called `index.html` should be created in the `coverage-summary` directory - just open it in a browser to see the summary report.
+Coverage output is written to the `coverage` directory - open `coverage/lcov-report/index.html` in a browser to see the report.
