@@ -16,6 +16,14 @@ import { GenericHelpers } from '../utilities/helpers/generic-helpers';
 import { AuthHelpers } from '../utilities/helpers/auth-helpers';
 import { ViewGroupHelpers } from '../utilities/helpers/view-group-helpers';
 
+const hasIsolatedView = (
+  isolateView: boolean | undefined,
+  isSameViewGroup: boolean,
+  isolateAllViews: boolean
+): boolean => {
+  return !!isolateView || (isolateAllViews && isolateView !== false && !isSameViewGroup);
+};
+
 const createContainer = async (
   node: Node,
   luigi: Luigi,
@@ -395,7 +403,8 @@ export const UIModule = {
     luigiParams?: LuigiParams,
     withoutSync?: boolean,
     preventContextUpdate?: boolean,
-    preserveView?: boolean
+    preserveView?: boolean,
+    isNavigateBack?: boolean
   ) => {
     const userSettingGroups = await luigi.readUserSettings();
     const hasUserSettings =
@@ -407,6 +416,7 @@ export const UIModule = {
     const nodeParams = luigiParams?.nodeParams || {};
     const pathParams = luigiParams?.pathParams || {};
     const searchParams = luigiParams?.searchParams || {};
+    const isolateAllViews = !!luigi.getConfigValue('navigation.defaults.isolateView');
 
     if (currentNode && containerWrapper) {
       let currentContainer: any;
@@ -431,11 +441,45 @@ export const UIModule = {
       [...containerWrapper.childNodes].forEach((element: any) => {
         if (element.tagName?.indexOf('LUIGI-') !== 0) return;
 
+        const isSameViewGroup = !!currentNode.viewGroup && element.viewGroup === currentNode.viewGroup;
+        const nextViewIsolated = hasIsolatedView(currentNode.isolateView, isSameViewGroup, isolateAllViews);
+        // Navigating back restores a preserved view. Like core (isNavigateBack / pvSituation), isolation
+        // does not apply to that case, otherwise goBack would lose the preserved view. A forward navigation
+        // to the same URL is not a restore and stays isolated.
+        const isolatedForReuse = nextViewIsolated && !(isNavigateBack && (element as any)._luigiPreserved);
+        const previousNode = element.currentNode;
+        const isSamePreviousViewGroup =
+          isSameViewGroup &&
+          previousNode?.viewGroup === currentNode.viewGroup &&
+          !!previousNode?.viewUrl &&
+          !!currentNode.viewUrl &&
+          NavigationHelpers.getUrlOrigin(previousNode.viewUrl) === NavigationHelpers.getUrlOrigin(currentNode.viewUrl);
+        const previousViewIsolated =
+          previousNode && hasIsolatedView(previousNode.isolateView, isSamePreviousViewGroup, isolateAllViews);
+
+        // Isolation applies on leaving the active view as well as on entering the next one.
+        if (!withoutSync && element.style.display !== 'none' && previousViewIsolated && !element._luigiPreserved) {
+          if (preserveView) {
+            element._luigiPreserved = true;
+            element.style.display = 'none';
+          } else {
+            element.remove();
+          }
+          return;
+        }
+
         if (withoutSync) {
           currentContainer = element;
         }
 
-        if (element.viewGroup && currentNode.viewGroup !== element.viewGroup) {
+        // The view group container is left: either another view group is navigated to, or the next view
+        // is isolated while this container is a cached one (core: switchActiveIframe keeps cached `vg` iframes).
+        const leavesViewGroup =
+          element.viewGroup &&
+          (currentNode.viewGroup !== element.viewGroup ||
+            (isolatedForReuse && ViewGroupHelpers.canCache(element.viewGroup, luigi)));
+
+        if (leavesViewGroup) {
           if (!withoutSync) {
             const vgSettings = luigi.getConfigValue('navigation.viewGroupSettings')?.[element.viewGroup];
             if (vgSettings?.preloadUrl) {
@@ -467,8 +511,9 @@ export const UIModule = {
 
           if (
             withoutSync ||
-            canReuseViewGroup ||
-            (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)
+            (!isolatedForReuse &&
+              (canReuseViewGroup ||
+                (element.virtualTree && currentVirtualTreeRootNode === element.virtualTreeRootNode)))
           ) {
             if (preserveView || ((element as any)._luigiPreserved && viewStackSize)) {
               (element as any)._luigiPreserved = !hasBackContext;
@@ -479,8 +524,8 @@ export const UIModule = {
               viewGroupContainer = element;
             }
           } else if (
+            !isolatedForReuse &&
             !currentNode.viewGroup &&
-            !currentNode.isolateView &&
             !currentNode.webcomponent &&
             element.viewurl &&
             (preventContextUpdate || (resolvedViewUrl && GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)))

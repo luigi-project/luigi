@@ -357,6 +357,8 @@ export interface NavigationOptions {
 }
 
 export interface NavigationRequestBase {
+  /** Marks a navigation back to a preserved view (`goBack`); isolation does not apply to it, like in core. */
+  isNavigateBack?: boolean;
   preserveView?: boolean;
   preventContextUpdate?: boolean;
   preventHistoryEntry?: boolean;

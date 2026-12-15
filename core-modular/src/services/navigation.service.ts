@@ -187,7 +187,8 @@ export class NavigationService {
           if (previousActiveViewData?.path) {
             this.handleNavigationRequest({
               path: previousActiveViewData.path,
-              withoutSync: false
+              withoutSync: false,
+              isNavigateBack: true
             });
           }
         },
@@ -1216,6 +1217,7 @@ export class NavigationService {
    * @param {NavigationRequestParams} params - the params to configure navigation request
    * @param {string} params.path - the path of the view to open
    * @param {boolean} params.preserveView - preserve a view by setting it to specific value (optional)
+   * @param {boolean} params.isNavigateBack - the request navigates back to a preserved view (`goBack`), view isolation is skipped (optional)
    * @param {any} params.modalSettings - settings to configure the modal's title and size (optional)
    * @param {boolean} params.newTab - open a view in new tab by setting it to `true` (optional)
    * @param {boolean} params.withoutSync - disables the navigation handling for a single navigation request (optional)
@@ -1227,6 +1229,7 @@ export class NavigationService {
     const {
       path,
       intent,
+      isNavigateBack,
       preserveView,
       drawerSettings,
       modalSettings,
@@ -1328,6 +1331,7 @@ export class NavigationService {
     } else {
       const eventDetail: NavigationRequestEvent = {
         detail: {
+          isNavigateBack: !!isNavigateBack,
           preserveView: !!preserveView,
           preventContextUpdate: !!preventContextUpdate,
           preventHistoryEntry: !!preventHistoryEntry,
@@ -1370,7 +1374,8 @@ export class NavigationService {
 
       if (hashRouting) {
         const hashPath = GenericHelpers.addLeadingSlash(normalizedPath);
-        if (!withoutSync && !preserveView && !preventContextUpdate && method !== 'replaceState') {
+        // A native hashchange carries no event detail, so navigating back has to go through the CustomEvent as well.
+        if (!withoutSync && !preserveView && !isNavigateBack && !preventContextUpdate && method !== 'replaceState') {
           location.hash = hashPath;
         } else {
           const event = new CustomEvent<NavigationRequestBase>('hashchange', eventDetail);
