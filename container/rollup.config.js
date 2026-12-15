@@ -8,14 +8,10 @@ import autoPreprocess from 'svelte-preprocess';
 import fs from 'node:fs';
 
 const production = !process.env.ROLLUP_WATCH;
-let inputPath = 'src/main.ts';
+const inputPath = 'src/main.ts';
 
 if (production) {
   console.log('Production BUILD');
-}
-
-if (process.env.COVERAGE === 'true') {
-  inputPath = 'instrumented/main.ts';
 }
 
 const copyAssets = {
