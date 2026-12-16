@@ -1,17 +1,18 @@
 const path = require('path');
-const glob = require('glob');
 const merge = require('lodash.merge');
 
 const { readFileSync } = require('fs');
 
 const babelSettings = JSON.parse(readFileSync('.babelrc'));
 
+// The auth plugins are a small, stable set; list them explicitly rather than
+// discovering them (previously via glob). Add a line here when adding a plugin.
 const config = {
-  entry: glob.sync('./auth/**/index.js').reduce((acc, path) => {
-    const entry = path.replace('/index.js', '').replace('./auth/src/', '');
-    acc[entry] = path;
-    return acc;
-  }, {}),
+  entry: {
+    'auth-oauth2': './auth/src/auth-oauth2/index.js',
+    'auth-oidc': './auth/src/auth-oidc/index.js',
+    'auth-oidc-pkce': './auth/src/auth-oidc-pkce/index.js'
+  },
   output: {
     filename: './[name]/plugin.js',
     libraryExport: 'default',
@@ -36,9 +37,8 @@ const config = {
   }
 };
 
-// Extend with custom webpack configuration:
-glob.sync('./auth/**/webpack-extra.config.js').forEach(path => {
-  merge(config, require(path));
-});
+// Extra per-plugin webpack config. Only auth-oidc needs one (it copies
+// oidc-client.min.js into its output via copy-webpack-plugin).
+merge(config, require('./auth/src/auth-oidc/webpack-extra.config.js'));
 
 module.exports = config;

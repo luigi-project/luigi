@@ -13,11 +13,11 @@
     "@tsconfig/svelte": "5.0.8",
     "@types/jest": "30.0.0",
     "@types/lodash": "4.17.24",
-    "babel-jest": "29.7.0",
+    "babel-jest": "30.5.2",
     "css-tree": "2.3.1",
     "eslint": "9.39.3",
     "fs-extra": "11.3.4",
-    "jest": "30.3.0",
+    "jest": "30.5.2",
     "lodash": "4.18.1",
     "mock-local-storage": "1.1.24",
     "node-fetch": "2.6.7",
@@ -45,9 +45,10 @@
   "engines": {
     "node": ">=20.19.0"
   },
-  "overrides_comment": "Jest's glob 10.x is overridden to ^14.0.3 for GHSA-3g3m-2fjr-6pw4; legacy glob 7.x is unaffected and retains its callback API. Remove when Jest depends on a patched glob release.",
+  "overrides_comment": "Jest pulls vulnerable glob 10/13 and minimatch 7-11.0.7 via test-exclude. Range overrides bump glob [9,14.0.6) to ^14.0.6 and minimatch [7,11.0.8) to ^11.0.8. Remove when Jest ships patched deps.",
   "overrides": {
-    "glob@^10.5.0": "^14.0.3",
+    "glob@>=9.0.0 <14.0.6": "^14.0.6",
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
     "js-yaml": "^4.2.0"
   }
 }
