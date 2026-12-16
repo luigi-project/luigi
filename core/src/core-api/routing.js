@@ -70,7 +70,7 @@ class LuigiRouting {
     }
   }
 
-  addNodeParams(params, keepBrowserHistory) {
+  addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate = false) {
     if (!GenericHelpers.isObject(params)) {
       console.log('Params argument must be an object');
       return;
@@ -85,7 +85,9 @@ class LuigiRouting {
     }
 
     this.handleBrowserHistory(keepBrowserHistory, url);
-    LuigiConfig.configChanged();
+    if (!preventLuigiConfigUpdate) {
+      LuigiConfig.configChanged();
+    }
   }
 
   sanitizeUrl(url) {

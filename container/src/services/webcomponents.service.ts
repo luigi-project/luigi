@@ -395,14 +395,15 @@ export class WebComponentService {
       luigiClientInit: () => {
         this.dispatchLuigiEvent(Events.INITIALIZED, {});
       },
-      addNodeParams: (params, keepBrowserHistory) => {
+      addNodeParams: (params, keepBrowserHistory, preventLuigiConfigUpdate = false) => {
         if (isCompoundChild) {
           return;
         }
         this.dispatchLuigiEvent(Events.ADD_NODE_PARAMS_REQUEST, {
           params,
           data: params,
-          keepBrowserHistory
+          keepBrowserHistory,
+          preventLuigiConfigUpdate
         });
       },
       getNodeParams: (shouldDesanitise: boolean): object => {

@@ -31,10 +31,7 @@ This document outlines the features provided by the Luigi Client API. It covers 
 
 ## Lifecycle&nbsp;  
 ### publishEvent&nbsp;  
-<!-- label-success: Web Component API only-->
-Publish an event that can be listened to from the container host.
-
-Similar to [sendCustomMessage](luigi-client-api.md#sendCustomMessage) but for WebComponent based microfrontends only.
+<!-- label-success: Web Component API only-->Publish an event that can be listened to from the container host.Similar to [sendCustomMessage](luigi-client-api.md#sendCustomMessage) but for WebComponent based microfrontends only.
 
 **Params**
 
@@ -43,55 +40,7 @@ Similar to [sendCustomMessage](luigi-client-api.md#sendCustomMessage) but for We
   
 **Example**  
 ```js
-// case 1: publish an event from a WC based microfrontend
-
-// wcComponent.js
-// sending a message to parent host
-this.LuigiClient.publishEvent(new CustomEvent('sendSomeMsg', { detail: 'My own message' }));
-
-// host.html
-myContainer.addEventListener('custom-message', event => {
-  console.log('My custom message from the microfrontend', event.detail.data);
-}
-
-// case 2: publish an event from a compound microfrontend
-
-// secondChild.js
-// Set the custom event name = 'sendInput' and
-// send a message to its parent (main.html) and sibling (firstChild.js)
-this.LuigiClient.publishEvent(new CustomEvent('sendInput', { detail: 'My own message' }));
-
-// main.html
-myContainer.addEventListener('custom-message', event => {
-  console.log('My custom message from microfrontend', event.detail.data);
-}
-
-// Note: eventListeners.name must match CustomEvent name above
-// eventListeners.source = input1 = id of secondChild.js, which is where the message being sent from
-compoundConfig = {
- ...
- children: [
-  {
-    viewUrl: 'firstChild.js'
-    ...
-    eventListeners: [
-          {
-            source: 'input1',
-            name: 'sendInput',
-            action: 'update',
-            dataConverter: data => {
-              console.log(
-                'dataConverter(): Received Custom Message from "input1" MF ' + data
-              );
-              return 'new text: ' + data;
-            }
-          }
-     ]
-  },
-  {
-    viewUrl: 'secondChild.js',
-    id: 'input1',
-  }
+// case 1: publish an event from a WC based microfrontend// wcComponent.js// sending a message to parent hostthis.LuigiClient.publishEvent(new CustomEvent('sendSomeMsg', { detail: 'My own message' }));// host.htmlmyContainer.addEventListener('custom-message', event => {  console.log('My custom message from the microfrontend', event.detail.data);}// case 2: publish an event from a compound microfrontend// secondChild.js// Set the custom event name = 'sendInput' and// send a message to its parent (main.html) and sibling (firstChild.js)this.LuigiClient.publishEvent(new CustomEvent('sendInput', { detail: 'My own message' }));// main.htmlmyContainer.addEventListener('custom-message', event => {  console.log('My custom message from microfrontend', event.detail.data);}// Note: eventListeners.name must match CustomEvent name above// eventListeners.source = input1 = id of secondChild.js, which is where the message being sent fromcompoundConfig = { ... children: [  {    viewUrl: 'firstChild.js'    ...    eventListeners: [          {            source: 'input1',            name: 'sendInput',            action: 'update',            dataConverter: data => {              console.log(                'dataConverter(): Received Custom Message from "input1" MF ' + data              );              return 'new text: ' + data;            }          }     ]  },  {    viewUrl: 'secondChild.js',    id: 'input1',  }
 ```
 ### isLuigiClientInitialized&nbsp;  
 Check if LuigiClient is initialized
@@ -846,10 +795,7 @@ Registers a listener for split view events
   
 **Example**  
 ```js
-const listenerId = splitViewHandle.on('expand', () => {});
-const listenerId = splitViewHandle.on('collapse', () => {});
-const listenerId = splitViewHandle.on('resize', () => {});
-const listenerId = splitViewHandle.on('close', () => {});
+const listenerId = splitViewHandle.on('expand', () => {});const listenerId = splitViewHandle.on('collapse', () => {});const listenerId = splitViewHandle.on('resize', () => {});const listenerId = splitViewHandle.on('close', () => {});
 ```
 **Returns**: <code>string</code> - listener id  
   
@@ -1119,10 +1065,7 @@ LuigiClient.uxManager().applyCSS();
 * **since:** 2.3.0
 ## storageManager&nbsp;  
 ### storageManager&nbsp;  
-<!-- label-success: Web App API only  -->
-StorageManager allows you to use browser local storage of key/values. Every storage operation is sent to be managed by Luigi Core.
-The idea is that different micro frontends can share or persist items using local storage, as long as they come from the same domain and follow the [same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy).
-Since all storage operations are asynchronous (sending an event to Luigi Core that will reply once operation is finished), all the methods return Promises.
+<!-- label-success: Web App API only  -->StorageManager allows you to use browser local storage of key/values. Every storage operation is sent to be managed by Luigi Core.The idea is that different micro frontends can share or persist items using local storage, as long as they come from the same domain and follow the [same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy).Since all storage operations are asynchronous (sending an event to Luigi Core that will reply once operation is finished), all the methods return Promises.
 
   
 ### setItem&nbsp;  
