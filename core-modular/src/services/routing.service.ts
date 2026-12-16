@@ -65,36 +65,58 @@ export class RoutingService {
         const preserveView = !!(ev as any)?.detail?.preserveView;
         const preventContextUpdate = !!(ev as any)?.detail?.preventContextUpdate;
         const withoutSync = !!(ev as any)?.detail?.withoutSync;
-
         const modalService = serviceRegistry.get(ModalService);
         const closed = await modalService.closeModalsWithDirtyCheck();
+
         if (!closed) return;
 
-        this.handleRouteChange(
-          RoutingHelpers.getCurrentPath(this.luigi, true, true),
-          withoutSync,
-          preventContextUpdate,
-          preserveView
-        );
+        const navService = serviceRegistry.get(NavigationService);
+        const hasBackContext = !!navService.getGoBackContext();
+        const routeInfo = RoutingHelpers.getCurrentPath(this.luigi, true, true);
+
+        if (this.getNavigationService().isValidBackRoute(routeInfo?.path) && !hasBackContext && !preserveView) {
+          this.dirtyStatusService ??= serviceRegistry.get(DirtyStatusService);
+
+          try {
+            await this.dirtyStatusService.getUnsavedChangesModalPromise();
+          } catch (e) {
+            return;
+          }
+          this.getNavigationService().removeLastPreservedView();
+          this.handleRouteChange(routeInfo, withoutSync, preventContextUpdate, preserveView);
+        } else {
+          this.handleRouteChange(routeInfo, withoutSync, preventContextUpdate, preserveView);
+        }
       });
+
       this.handleRouteChange(RoutingHelpers.getCurrentPath(this.luigi, true, true));
     } else {
       EventListenerHelpers.addEventListener('popstate', async (ev: PopStateEvent) => {
         const preserveView = !!(ev as any)?.detail?.preserveView;
         const preventContextUpdate = !!(ev as any)?.detail?.preventContextUpdate;
         const withoutSync = !!(ev as any)?.detail?.withoutSync;
-
         const modalService = serviceRegistry.get(ModalService);
         const closed = await modalService.closeModalsWithDirtyCheck();
+
         if (!closed) return;
 
-        this.handleRouteChange(
-          RoutingHelpers.getCurrentPath(this.luigi, false, true),
-          withoutSync,
-          preventContextUpdate,
-          preserveView
-        );
+        const routeInfo = RoutingHelpers.getCurrentPath(this.luigi, false, true);
+
+        if (this.getNavigationService().isValidBackRoute(routeInfo?.path) && !(ev as any)?.detail) {
+          this.dirtyStatusService ??= serviceRegistry.get(DirtyStatusService);
+
+          try {
+            await this.dirtyStatusService.getUnsavedChangesModalPromise();
+          } catch (e) {
+            return;
+          }
+          this.getNavigationService().removeLastPreservedView();
+          this.handleRouteChange(routeInfo, withoutSync, preventContextUpdate, preserveView);
+        } else {
+          this.handleRouteChange(routeInfo, withoutSync, preventContextUpdate, preserveView);
+        }
       });
+
       this.handleRouteChange(RoutingHelpers.getCurrentPath(this.luigi, false, true));
     }
   }

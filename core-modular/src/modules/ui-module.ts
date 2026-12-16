@@ -431,6 +431,8 @@ export const UIModule = {
       [...containerWrapper.childNodes].forEach((element: any) => {
         if (element.tagName?.indexOf('LUIGI-') !== 0) return;
 
+        (element as any)._luigiActiveContainer = false;
+
         if (withoutSync) {
           currentContainer = element;
         }
@@ -476,7 +478,9 @@ export const UIModule = {
             } else {
               (element as any)._luigiPreserved = hasBackContext;
               element.style.display = 'block';
-              viewGroupContainer = element;
+              if (!hasBackContext || GenericHelpers.isSameUrl(element.viewurl, resolvedViewUrl)) {
+                viewGroupContainer = element;
+              }
             }
           } else if (
             !currentNode.viewGroup &&
@@ -508,6 +512,7 @@ export const UIModule = {
         const previousViewUrl = viewGroupContainer.viewurl;
 
         viewGroupContainer.viewStackSize = viewStackSize;
+        (viewGroupContainer as any)._luigiActiveContainer = true;
         (viewGroupContainer as any).currentNode = currentNode;
 
         if (!withoutSync && !preventContextUpdate) {
@@ -539,8 +544,12 @@ export const UIModule = {
         if (!preventContextUpdate) {
           //IMPORTANT!!! This needs to be at the end
           const viewUrlChanged = !!resolvedViewUrl && previousViewUrl !== resolvedViewUrl;
-          const goBackContext = UIModule.navService.getGoBackContext() || {};
-          const newContext = { ...currentNode.context, ...goBackContext };
+          const backContext = UIModule.navService.getGoBackContext();
+          let newContext = { ...currentNode.context };
+
+          if (backContext?.goBackContext !== undefined && backContext?.goBackContext !== null) {
+            newContext = { ...currentNode.context, ...backContext };
+          }
 
           if (viewUrlChanged && !viewGroupContainer.virtualTree && !withoutSync) {
             viewGroupContainer.context = newContext;
@@ -557,16 +566,22 @@ export const UIModule = {
           const connector = luigi.getEngine()._connector;
 
           (container as any).viewStackSize = viewStackSize;
+          (container as any)._luigiActiveContainer = true;
           containerWrapper?.appendChild(container);
 
           if (currentNode.loadingIndicator?.enabled !== false) {
             connector?.showLoadingIndicator(containerWrapper);
           }
         } else {
-          const goBackContext = UIModule.navService.getGoBackContext() || {};
-          const newContext = { ...currentNode.context, ...goBackContext };
+          const backContext = UIModule.navService.getGoBackContext();
+          let newContext = { ...currentNode.context };
+
+          if (backContext?.goBackContext !== undefined && backContext?.goBackContext !== null) {
+            newContext = { ...currentNode.context, ...backContext };
+          }
 
           currentContainer.viewStackSize = viewStackSize;
+          (currentContainer as any)._luigiActiveContainer = true;
           (currentContainer as any).currentNode = currentNode;
 
           if (!preventContextUpdate && currentContainer) {
@@ -576,12 +591,15 @@ export const UIModule = {
         }
       }
 
-      const allChildNodes = [...containerWrapper.childNodes];
+      const childNodes = [...containerWrapper.childNodes].filter(
+        (child: any) =>
+          child.tagName?.startsWith('LUIGI-') && !child._luigiPreloadCreatedAt && !child._luigiActiveContainer
+      );
 
-      if (hasBackContext && !viewStackSize && allChildNodes.length > 1) {
-        const lastItem: any = allChildNodes.at(-1);
+      if (childNodes.length) {
+        const lastItem: any = childNodes.at(-1);
 
-        if (lastItem && lastItem.style.display === 'none') {
+        if (lastItem?.style?.display === 'block') {
           lastItem.remove();
         }
       }
@@ -627,8 +645,7 @@ export const UIModule = {
           resolved = true;
           resolve();
           modalService.removeLastModalFromStack();
-          if (typeof goBackValue === 'boolean' || (goBackValue && typeof goBackValue === 'object')) {
-            UIModule.navService.removeLastPreservedView();
+          if (UIModule.navService.isValidGoBackContext(goBackValue)) {
             setTimeout(() => UIModule.navService.processGoBackContext(goBackValue));
           }
         };
@@ -746,8 +763,7 @@ export const UIModule = {
         if (resolved) return;
         resolved = true;
         resolve();
-        if (typeof goBackValue === 'boolean' || (goBackValue && typeof goBackValue === 'object')) {
-          UIModule.navService.removeLastPreservedView();
+        if (UIModule.navService.isValidGoBackContext(goBackValue)) {
           setTimeout(() => UIModule.navService.processGoBackContext(goBackValue));
         }
       };
