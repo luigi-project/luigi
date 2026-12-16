@@ -435,16 +435,18 @@ class LifecycleManager extends LuigiClientBase {
    * Sets node parameters in Luigi Core. The parameters will be added to the URL.
    * @param {Object} params
    * @param {boolean} keepBrowserHistory
+   * @param {boolean} preventLuigiConfigUpdate - If true, the configChanged function will be triggered (since NEXTRELEASE). By default it is set to `false`.
    * @memberof Lifecycle
    * @example
    * LuigiClient.addNodeParams({luigi:'rocks'}, true);
    */
-  addNodeParams(params, keepBrowserHistory = true) {
+  addNodeParams(params, keepBrowserHistory = true, preventLuigiConfigUpdate = false) {
     if (params) {
       helpers.sendPostMessageToLuigiCore({
         msg: 'luigi.addNodeParams',
         data: params,
-        keepBrowserHistory
+        keepBrowserHistory,
+        preventLuigiConfigUpdate
       });
     }
   }
