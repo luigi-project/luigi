@@ -742,11 +742,7 @@ export type getContext = () => Context;
  * LuigiClient.addNodeParams({luigi:'rocks'});
  * LuigiClient.addNodeParams({luigi:'rocks', false});
  */
-export function addNodeParams(
-  params: NodeParams,
-  keepBrowserHistory: Boolean,
-  preventLuigiConfigUpdate: Boolean
-): void;
+export function addNodeParams(params: NodeParams, keepBrowserHistory: Boolean, preventLuigiConfigUpdate: Boolean): void;
 export type addNodeParams = (
   params: NodeParams,
   keepBrowserHistory: Boolean,
