@@ -59,7 +59,7 @@
     "svelte": "5.57.2",
     "svelte-check": "4.7.7",
     "typescript": "6.0.3",
-    "vite": "8.3.5",
+    "vite": "8.4.4",
     "vitest": "5.0.5"
   },
   "imports": {
