@@ -68,5 +68,5 @@ jobs:
             client-support-angular)  bash ./scripts/npmPublish.sh luigi-client-support-angular-release ;;
             client-support-ui5)      bash ./scripts/npmPublish.sh luigi-client-support-ui5-release ;;
             auth-oidc-pkce)          bash ./scripts/npmPublish.sh auth-oidc-pkce-plugin-release ;;
-            nightly)                 cd scripts && npm ci && NIGHTLY=true npm run release && NIGHTLY_RELEASE_ALL=true npm run publish:nightly ;;
+            nightly)                 cd scripts && npm ci && node tools/nightly-release.mjs ;;
           esac

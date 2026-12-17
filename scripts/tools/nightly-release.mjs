@@ -1,0 +1,118 @@
+/**
+ * Nightly release: bump every published package to a dev version and stage it
+ * on npm with the `next` dist-tag.
+ *
+ * Usage:
+ *   cd scripts
+ *   npm run nightly
+ *
+ * Force-publishes all packages; no changelog, no prompts, no git-diff gating.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execSync } from 'node:child_process';
+import semver from 'semver';
+import color from 'cli-color';
+
+const logHeadline = (str) => console.log(color.bold.cyan(str));
+const logStep = (str) => console.log(color.cyan(str));
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const base = path.resolve(__dirname, '..', '..');
+
+/**
+ * Packages published in a nightly run.
+ * `versioning: 'common'` packages all share the next core patch version;
+ * `versioning: 'own'` packages bump their own patch version independently.
+ * `dir` is the publish folder (relative to repo root), whose package.json also
+ * holds the version that gets bumped.
+ */
+const packages = [
+  { key: 'core', versioning: 'common', dir: ['core', 'public'] },
+  { key: 'client', versioning: 'common', dir: ['client', 'public'] },
+  { key: 'oauth2', versioning: 'common', dir: ['plugins', 'auth', 'public', 'auth-oauth2'] },
+  { key: 'oidc', versioning: 'common', dir: ['plugins', 'auth', 'public', 'auth-oidc'] },
+  { key: 'testing_utilities', versioning: 'common', dir: ['client-frameworks-support', 'testing-utilities', 'dist'] },
+  { key: 'container', versioning: 'own', dir: ['container', 'public'] },
+  { key: 'headless', versioning: 'own', dir: ['core-modular', 'public'] },
+  {
+    key: 'client_support_angular',
+    versioning: 'own',
+    dir: ['client-frameworks-support', 'client-support-angular', 'dist', 'client-support-angular']
+  },
+  { key: 'client_support_ui5', versioning: 'own', dir: ['client-frameworks-support', 'client-support-ui5', 'dist'] },
+  { key: 'oidc_pkce', versioning: 'own', dir: ['plugins', 'auth', 'public', 'auth-oidc-pkce'] }
+];
+
+/**
+ * getVersionSuffix generates a unique dev suffix, e.g. -dev.202612171830
+ * @returns {string} version suffix
+ */
+function getVersionSuffix() {
+  const pad = (n) => n.toString().padStart(2, '0');
+  const d = new Date();
+  const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(
+    d.getMinutes()
+  )}`;
+  return '-dev.' + stamp;
+}
+
+function dirPath(pkg) {
+  return `${base}/${pkg.dir.join('/')}`;
+}
+
+function manifestPath(pkg) {
+  return `${dirPath(pkg)}/package.json`;
+}
+
+function readManifest(file) {
+  return JSON.parse(fs.readFileSync(file, 'utf8'));
+}
+
+function writeVersion(file, version) {
+  const json = readManifest(file);
+  json.version = version;
+  fs.writeFileSync(file, JSON.stringify(json, null, 2));
+}
+
+function execTrim(cmd) {
+  return execSync(cmd).toString().trim();
+}
+
+logHeadline('Running nightly release.');
+
+const suffix = getVersionSuffix();
+const coreVersion = readManifest(manifestPath(packages.find((p) => p.key === 'core'))).version;
+const commonVersion = semver.inc(coreVersion, 'patch') + suffix;
+
+/**
+ * VERSION BUMP
+ */
+logHeadline('\nBumping versions:\n');
+for (const pkg of packages) {
+  const file = manifestPath(pkg);
+  let version = commonVersion;
+  if (pkg.versioning === 'own') {
+    const current = readManifest(file).version;
+    version = (semver.inc(current, 'patch') ?? current) + suffix;
+  }
+  writeVersion(file, version);
+  logStep(`${pkg.key} -> ${version}`);
+}
+
+/**
+ * PUBLISH
+ */
+logHeadline('\nStaging packages with dist-tag next:\n');
+for (const pkg of packages) {
+  const dir = dirPath(pkg);
+  const manifest = readManifest(dir + '/package.json');
+  logStep(`Publishing ${manifest.name}@${manifest.version}`);
+  const result = execTrim(`npm stage publish ${dir} --access public --tag next`);
+  logStep(result);
+  logStep(`Staged ${manifest.name}@${manifest.version} with dist-tag next`);
+}
+
+logHeadline('\nNightly release staged.');
