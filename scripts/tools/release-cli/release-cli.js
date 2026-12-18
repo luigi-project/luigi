@@ -66,6 +66,17 @@ if (process.env.NIGHTLY === 'true' && !process.env.NIGHTLY_VERSION) {
     'package.json'
   );
   installPaths.client_support_angular = path.resolve(base, 'client-frameworks-support', 'client-support-angular');
+
+  pkgJsonPaths.client_support_ui5 = path.resolve(
+    base,
+    'client-frameworks-support',
+    'client-support-ui5',
+    'dist',
+    'package.json'
+  );
+  installPaths.client_support_ui5 = path.resolve(base, 'client-frameworks-support', 'client-support-ui5');
+
+  pkgJsonPaths.authOIDC_pkce = path.resolve(base, 'plugins', 'auth', 'public', 'auth-oidc-pkce', 'package.json');
 }
 
 /**
@@ -299,9 +310,10 @@ function categorizePullRequests(pullRequests, lastRelease) {
     // handle custom pkg version for nightly release
     if (
       process.env.NIGHTLY === 'true' &&
-      (name === 'container' || name === 'client_support_angular' || name === 'headless')
+      ['container', 'client_support_angular', 'headless', 'client_support_ui5', 'authOIDC_pkce'].includes(name)
     ) {
-      const pkgNightlyVersion = getVersion(name);
+      const currentVersion = getVersion(name);
+      const pkgNightlyVersion = semver.inc(currentVersion, 'patch') ?? currentVersion;
       const versionSuffix = getVersionSuffix();
 
       inputVersion = pkgNightlyVersion + versionSuffix;

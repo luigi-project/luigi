@@ -64,14 +64,14 @@ function publishPackage {
     echoe "Publishing $NAME@$VERSION ..."
 
     if [[ $VERSION != *"rc"* ]] && [[ $VERSION != *"next."* ]]; then
-      npm publish $BASE_DIR/../$PUBLISH_FOLDER --access public --tag latest
-      echo "Published $NAME@$VERSION with dist-tag latest"
+      npm stage publish $BASE_DIR/../$PUBLISH_FOLDER --access public --tag latest
+      echo "Staged $NAME@$VERSION with dist-tag latest - pending approval"
     else
-      npm publish $BASE_DIR/../$PUBLISH_FOLDER --access public --tag next
-      echo "Release candidate $NAME@$VERSION published with dist-tag next"
+      npm stage publish $BASE_DIR/../$PUBLISH_FOLDER --access public --tag next
+      echo "Release candidate $NAME@$VERSION staged with dist-tag next - pending approval"
     fi
 
-    echoe "Published $NAME@$VERSION"
+    echoe "Staged $NAME@$VERSION"
   fi # end NPM_GREP
 }
 
