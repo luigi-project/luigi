@@ -4,7 +4,8 @@
  *
  * Usage:
  *   cd scripts
- *   npm run nightly
+ *   node tools/nightly-release.mjs            # bump + stage
+ *   node tools/nightly-release.mjs --dry-run  # bump, print the publish commands without running them
  *
  * Force-publishes all packages; no changelog, no prompts, no git-diff gating.
  */
@@ -15,6 +16,8 @@ import { fileURLToPath } from 'node:url';
 import { execSync } from 'node:child_process';
 import semver from 'semver';
 import color from 'cli-color';
+
+const dryRun = process.argv.slice(2).includes('--dry-run');
 
 const logHeadline = (str) => console.log(color.bold.cyan(str));
 const logStep = (str) => console.log(color.cyan(str));
@@ -81,7 +84,7 @@ function execTrim(cmd) {
   return execSync(cmd).toString().trim();
 }
 
-logHeadline('Running nightly release.');
+logHeadline('Running nightly release.' + (dryRun ? ' (dry run)' : ''));
 
 const suffix = getVersionSuffix();
 const coreVersion = readManifest(manifestPath(packages.find((p) => p.key === 'core'))).version;
@@ -109,10 +112,14 @@ logHeadline('\nStaging packages with dist-tag next:\n');
 for (const pkg of packages) {
   const dir = dirPath(pkg);
   const manifest = readManifest(dir + '/package.json');
+  const cmd = `npm stage publish ${dir} --access public --tag next`;
   logStep(`Publishing ${manifest.name}@${manifest.version}`);
-  const result = execTrim(`npm stage publish ${dir} --access public --tag next`);
-  logStep(result);
+  if (dryRun) {
+    logStep(`[dry-run] would run: ${cmd}`);
+    continue;
+  }
+  logStep(execTrim(cmd));
   logStep(`Staged ${manifest.name}@${manifest.version} with dist-tag next`);
 }
 
-logHeadline('\nNightly release staged.');
+logHeadline(dryRun ? '\nDry run complete (nothing published).' : '\nNightly release staged.');
