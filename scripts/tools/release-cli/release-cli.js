@@ -3,7 +3,7 @@
  * cd scripts
  * npm run release
  *
- * or for nightly build, to just update patch version without changelog:
+ * or for nightly build, to just update the patch version:
  * NIGHTLY=true npm run release
  */
 
@@ -17,7 +17,6 @@ import color from 'cli-color';
  * COLORS
  */
 const logHeadline = (str) => console.log(color.bold.cyan(str));
-const logWarning = (str) => console.log(color.yellow.bold(str));
 const logError = (str) => console.log(color.redBright.bold(str));
 const logStep = (s1, s2, s3) => {
   if (s3) {
@@ -82,69 +81,12 @@ if (process.env.NIGHTLY === 'true' && !process.env.NIGHTLY_VERSION) {
 /**
  * FNS
  */
-async function getReleases() {
-  const response = await fetch('https://api.github.com/repos/luigi-project/luigi/releases', {
-    headers: {
-      'User-Agent': 'Luigi Release CLI'
-    }
-  });
-  if (!response?.ok) {
-    throw new Error(`GitHub API request failed: ${response.status} ${response.statusText}`);
-  }
-  const data = await response.json();
-  return data;
-}
-
-async function getPullRequests(params) {
-  const queryString = params ? new URLSearchParams(params).toString() : '';
-
-  try {
-    const response = await fetch(`https://api.github.com/repos/luigi-project/luigi/pulls?${queryString}`, {
-      headers: {
-        Authorization: `Bearer ${process.env.GITHUB_AUTH}`,
-        Accept: 'application/vnd.github.v3+json'
-      },
-      method: 'GET'
-    });
-
-    if (!response.ok) {
-      throw new Error(`HTTP Error: ${response.status}`);
-    }
-
-    const data = await response.json();
-
-    return data;
-  } catch (error) {
-    console.error('Fetch error:', error.message);
-  }
-}
-
 function getVersion(pkg) {
   return require(pkgJsonPaths[pkg]).version;
 }
 
 function getNextVersion() {
   return semver.inc(getVersion('core'), 'patch');
-}
-
-/**
- * Get the current Date and return it in a yyy-mm-dd format for the header of a release in the changelog
- * @returns string with current date
- */
-function getCurrentDate() {
-  const currentDate = new Date();
-  const year = currentDate.getFullYear();
-  let month = (currentDate.getMonth() + 1).toString();
-  let day = currentDate.getDate().toString();
-
-  if (month.length < 2) {
-    month = '0' + month;
-  }
-  if (day.length < 2) {
-    day = '0' + day;
-  }
-
-  return `${year}-${month}-${day}`;
 }
 
 /**
@@ -174,106 +116,22 @@ function writeVersion(packagePath, version) {
 }
 
 /**
- * addToChangelog appends the changelog and lastline if it does not exist yet
- * @param {string} versionText the v1.0.0 version string to check if it exists already
- * @param {string} changelog multiline changelog markdown
- * @param {string} lastline version comparison github link
- */
-function addToChangelog(versionText, changelog, lastline) {
-  const changelogFile = path.resolve(base, 'CHANGELOG.md');
-  const searchText = '<!--Generate the changelog using release cli. -->';
-  let md = fs.readFileSync(changelogFile).toString();
-  if (md.indexOf(versionText) !== -1) {
-    logWarning('WARNING: Version already exist in the changelog, not appending.');
-    return;
-  }
-  // remove committers from changelog
-  changelog = changelog.slice(0, changelog.indexOf('#### Committers'));
-  // add changelog text
-  md = md.replace(searchText, `${searchText}\n\n${changelog}`);
-  // add github compare link
-  md = md += `\n${lastline}`;
-  fs.writeFileSync(changelogFile, md);
-  logHeadline('Appended changelog');
-}
-
-/**
- * Formats a list of pull requests into a Markdown-compatible string.
- * Each pull request is converted into a string containing the PR number,
- * title, and user information, all formatted as a Markdown list item.
- *
- * @param {Array} pullRequests - An array of pull request objects.
- * @returns {string} A formatted string with each pull request as a Markdown list item.
- */
-function formatPullRequests(pullRequests) {
-  return pullRequests
-    .map((pr) => `* [#${pr.number}](${pr.html_url}) ${pr.title} ([@${pr.user.login}](${pr.user.html_url}))`)
-    .join('\n');
-}
-
-/**
- * Categorizes a list of pull requests based on their labels and whether they have been merged since the last release.
- *
- * @param {Array<Object>} pullRequests - An array of pull request objects to be categorized based on the label.
- * @param {Object} lastRelease - An object representing the last release.
- *
- * @returns {Object} An object containing four arrays that categorize the pull requests:
- *   - `breakingPulls`: An array of pull requests labeled as "breaking" changes.
- *   - `enhancementPulls`: An array of pull requests labeled as "enhancement".
- *   - `bugPulls`: An array of pull requests labeled as "bug".
- *   - `internalPulls`: An array of pull requests labeled as "internal".
- *   - `noLabelPulls`: An array of pull requests without any of the specific labels listed above.
- */
-function categorizePullRequests(pullRequests, lastRelease) {
-  const categorizedPulls = {
-    breakingPulls: [],
-    bugPulls: [],
-    enhancementPulls: [],
-    internalPulls: [],
-    noLabelPulls: []
-  };
-
-  pullRequests.forEach((pr) => {
-    const labels = pr.labels.map((label) => label.name);
-
-    if (pr.merged_at > lastRelease.published_at) {
-      if (labels.includes('breaking')) {
-        categorizedPulls.breakingPulls.push(pr);
-      } else if (labels.includes('bug')) {
-        categorizedPulls.bugPulls.push(pr);
-      } else if (labels.includes('enhancement')) {
-        categorizedPulls.enhancementPulls.push(pr);
-      } else if (labels.includes('internal')) {
-        categorizedPulls.internalPulls.push(pr);
-      } else {
-        categorizedPulls.noLabelPulls.push(pr);
-      }
-    }
-  });
-
-  return categorizedPulls;
-}
-
-/**
  * PROMPT
  */
 
 (async () => {
   logHeadline('Preparing new release.');
 
-  const allReleases = await getReleases();
-  const lastRelease = allReleases[0];
-  const releases = allReleases.map((r) => r.tag_name).filter((_, i) => i <= 8);
   const nextVersion = getNextVersion();
 
   // NIGHTLY BUILD
   if (process.env.NIGHTLY === 'true') {
     if (process.env.NIGHTLY_VERSION && process.env.NIGHTLY_VERSION.indexOf('-rc') > 0) {
       logHeadline('\nFound custom version in env: ' + process.env.NIGHTLY_VERSION);
-      prompts.inject([process.env.NIGHTLY_VERSION, false]);
+      prompts.inject([process.env.NIGHTLY_VERSION]);
     } else {
       const versionSuffix = getVersionSuffix();
-      prompts.inject([nextVersion + versionSuffix, false]);
+      prompts.inject([nextVersion + versionSuffix]);
     }
   }
 
@@ -284,18 +142,6 @@ function categorizePullRequests(pullRequests, lastRelease) {
       message: 'Version you want to release (current: ' + getVersion('core') + ')?',
       validate: (str) => (semver.valid(str) ? true : 'Invalid version (no valid semver)'),
       initial: nextVersion
-    },
-    {
-      type: 'confirm',
-      name: 'changelog',
-      message: 'Generate the changelog?',
-      initial: true
-    },
-    {
-      type: (prev) => (prev == true ? 'select' : null),
-      name: 'prevVersion',
-      message: 'Previous version to generate from?',
-      choices: releases
     }
   ];
 
@@ -326,51 +172,6 @@ function categorizePullRequests(pullRequests, lastRelease) {
   logStep(Object.keys(pkgJsonPaths).join(', '));
 
   /**
-   * CHANGELOG
-   */
-  if (input.changelog) {
-    const prevVersion = releases[input.prevVersion];
-    const versionText = '## [v' + input.version + ']';
-    const pullRequests = await getPullRequests({ state: 'closed' });
-    const { breakingPulls, enhancementPulls, bugPulls, internalPulls } = categorizePullRequests(
-      pullRequests,
-      lastRelease
-    );
-    const breakingChanges = formatPullRequests(breakingPulls);
-    const enhancementChanges = formatPullRequests(enhancementPulls);
-    const bugChanges = formatPullRequests(bugPulls);
-    const internalChanges = formatPullRequests(internalPulls);
-    const lastline = `[v${input.version}]: https://github.com/luigi-project/luigi/compare/${prevVersion}...v${input.version}`;
-    let changelog = `\n\n## [v${input.version}] (${getCurrentDate()})\n\n${
-      breakingChanges ? `#### ":boom: Breaking Change"\n${breakingChanges}\n\n` : ''
-    }${enhancementChanges ? `#### :rocket: Added\n\n${enhancementChanges}\n\n` : ''}${
-      bugChanges ? `#### :bug: Fixed\n\n${bugChanges}\n\n` : ''
-    }${internalChanges ? `#### :house: Internal\n\n${internalChanges}\n\n` : ''}`;
-
-    changelog = changelog.replace('## Unreleased', versionText);
-
-    logHeadline('\nPrepared Changelog:');
-    console.log(changelog);
-
-    logHeadline('\nChangelog last line:\n');
-    console.log(lastline);
-    logStep('\n');
-
-    const changelogQuestions = [
-      {
-        type: 'confirm',
-        name: 'prepend',
-        message: 'Prepend it to the changelog.md?',
-        initial: true
-      }
-    ];
-    const changeloginput = await prompts(changelogQuestions);
-    if (changeloginput.prepend) {
-      addToChangelog(versionText, changelog, lastline);
-    }
-  } // end if changelog
-
-  /**
    * UPDATE PACKAGE-LOCKS
    * Skip when running in ci for nightly.
    */
@@ -391,7 +192,7 @@ function categorizePullRequests(pullRequests, lastRelease) {
     console.log(
       color.bold(`\nThen continue with the following steps:
     1. Run: ./tools/release-cli/replaceInAllFiles.sh "NEXTRELEASE" "${input.version}"
-    2. Check and modify CHANGELOG.md entries
+    2. Generate the changelog (generate-changelog.sh)
     3. Add and commit changed files
     4. Follow the rest of our internal release documentation
     `)
