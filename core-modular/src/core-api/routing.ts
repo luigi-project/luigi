@@ -120,6 +120,7 @@ export class Routing {
       RoutingHelpers.modifySearchParams(params, url.searchParams, paramPrefix);
     }
 
+    // TODO investigate how to handle preventLuigiConfigUpdate with useHashRouting
     this.handleBrowserHistory(keepBrowserHistory, url);
     if (this.luigi.getConfigValue('routing.useHashRouting')) {
       window.dispatchEvent(new HashChangeEvent('hashchange'));

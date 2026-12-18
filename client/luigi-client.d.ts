@@ -737,16 +737,18 @@ export type getContext = () => Context;
 /**
  * Sets node parameters in Luigi Core. The parameters will be added to the URL.
  * @param {Object} params
+ * @param {boolean} keepBrowserHistory
+ * @param {boolean} preventLuigiConfigUpdate (optional)
  * @memberof Lifecycle
  * @example
  * LuigiClient.addNodeParams({luigi:'rocks'});
  * LuigiClient.addNodeParams({luigi:'rocks', false});
  */
-export function addNodeParams(params: NodeParams, keepBrowserHistory: Boolean, preventLuigiConfigUpdate: Boolean): void;
+export function addNodeParams(params: NodeParams, keepBrowserHistory: Boolean, preventLuigiConfigUpdate?: Boolean): void;
 export type addNodeParams = (
   params: NodeParams,
   keepBrowserHistory: Boolean,
-  preventLuigiConfigUpdate: Boolean
+  preventLuigiConfigUpdate?: Boolean
 ) => void;
 
 /**
@@ -827,7 +829,7 @@ export type getCoreSearchParams = () => CoreSearchParams;
  * Sends search query parameters to Luigi core. If it is allowed on node level it will be added to url.
  * @param {Object} searchParams
  * @param {boolean} keepBrowserHistory
- * @param {boolean} preventLuigiConfigUpdate
+ * @param {boolean} preventLuigiConfigUpdate (optional)
  * @memberof Lifecycle
  * @example
  * LuigiClient.addCoreSearchParams({luigi:'rocks'});
@@ -836,12 +838,12 @@ export type getCoreSearchParams = () => CoreSearchParams;
 export function addCoreSearchParams(
   searchParams: CoreSearchParams,
   keepBrowserHistory: Boolean,
-  preventLuigiConfigUpdate: Boolean
+  preventLuigiConfigUpdate?: Boolean
 ): void;
 export type addCoreSearchParams = (
   searchParams: CoreSearchParams,
   keepBrowserHistory: Boolean,
-  preventLuigiConfigUpdate: Boolean
+  preventLuigiConfigUpdate?: Boolean
 ) => void;
 
 /**
