@@ -95,7 +95,7 @@ promptForTag() {
     # Newest core v<semver> tag. Excludes own-versioned packages (container/v*)
     # and malformed tags; the e2e suite only covers the common-version packages.
     # gh authenticates via GH_TOKEN, so no git fetch against origin is needed.
-    LATEST_TAG=`gh api 'repos/luigi-project/luigi/tags?per_page=100' --jq 'map(.name) | map(select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) | .[0]'`
+    LATEST_TAG=$(gh api 'repos/luigi-project/luigi/tags?per_page=100' --jq 'map(.name) | map(select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) | .[0]')
     if [ "" = "$LATEST_TAG" ]; then
         echo "No tags available from gh api"
         exit 2
