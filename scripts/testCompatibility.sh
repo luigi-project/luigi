@@ -91,47 +91,36 @@ promptForTag() {
   # PROMPT FOR TAG
   git reset --hard HEAD
   if [ "latest" = "$TAG" ]; then
-    git config pull.ff only       # fast-forward only
-    echo "Fetch with depth 500 and tags"
-    git fetch --depth 500 --tags
-    echo "Set config remote.origin.fetch"
-    git config remote.origin.fetch "+refs/heads/*:refs/remotes/origin/*" # get access to all origin branches
-    echo "Get latest tag"
-    git tag -l --sort=committerdate | tail -1
-    LATEST_LOCAL_TAG=`(git tag -l --sort=committerdate | tail -1)`
-    if [ "" = "$LATEST_LOCAL_TAG" ]; then
-        echo "No tags available, raise depth on git pull"
+    echo "Get latest core Luigi release tag via gh"
+    # Newest core v<semver> tag. Excludes own-versioned packages (container/v*)
+    # and malformed tags; the e2e suite only covers the common-version packages.
+    # gh authenticates via GH_TOKEN, so no git fetch against origin is needed.
+    LATEST_TAG=`gh api 'repos/luigi-project/luigi/tags?per_page=100' --jq 'map(.name) | map(select(test("^v[0-9]+\\.[0-9]+\\.[0-9]+$"))) | .[0]'`
+    if [ "" = "$LATEST_TAG" ]; then
+        echo "No tags available from gh api"
         exit 2
     fi
-    TAG=$LATEST_LOCAL_TAG
+    TAG=$LATEST_TAG
     echo "Using latest Tag: $TAG"
-  else
-    echo "Fetching tags"
-    git fetch --tags
   fi
   if [ "" = "$TAG" ]; then
-    # LATEST_LOCAL_TAG=`(git tag -l | tail -1)`
     echoe "Choose Luigi Version to test against"
-    echo "No tag provided, pick one of the last releases;"
-    echo "Fetching current releases are being fetched from github."
+    echo "No tag provided, pick one of the last releases from github."
     echo ""
-    rawReleases=`curl -s https://api.github.com/repos/luigi-project/luigi/releases`
-    # rawReleases=`cat releases`
 
     count=1;
     showNumReleases=4
     releases=()
-    while read name id; do
+    while read newName; do
       if [ "$count" -gt "$showNumReleases" ]; then
         break
       fi
-      newName=`echo $name | sed 's/\"//g' | sed 's/,//g'`
       if [[ "${newName:0:1}" == "v" ]]; then
         echo "$count) $newName"
         releases[count]=$newName;
         count=`expr $count + 1`
       fi;
-    done < <(echo $rawReleases | jq 'map(.tag_name)')
+    done < <(gh release list --repo luigi-project/luigi --limit 40 --json tagName --jq '.[].tagName')
 
     echo ""
     read -p "Tag #: " selectedIndex
@@ -170,7 +159,7 @@ checkoutLuigiToTestfolder() {
     else
       # osx localhost
       echoe "Clone using ssh"
-      git clone git@github.com:SAP/luigi.git $LUIGI_DIR_TESTING
+      git clone git@github.com:luigi-project/luigi.git $LUIGI_DIR_TESTING
     fi
   fi
 
