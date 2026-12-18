@@ -22,9 +22,9 @@ function prepublishChecks {
     exit 1
   fi
 
-  # Check if it can be published (github release must exist)
-  TAGS_GREP=`git ls-remote --tags origin | grep "v$CORE_VERSION$" | wc -l`
-  if [[ "$TAGS_GREP" =~ "0" ]]; then
+  # Check if it can be published (github release tag must exist).
+  # Query the single tag ref via gh (env-token auth); 404 when absent.
+  if ! gh api "repos/luigi-project/luigi/git/refs/tags/v$CORE_VERSION" >/dev/null 2>&1; then
     echo "Tag (github release) does not exist, not going to publish $CORE_VERSION to npm"
     exit 0
   fi
@@ -35,9 +35,9 @@ function prepublishCheck {
   cd $BASE_DIR/../$1
   VERSION=$(node -p "require('./package.json').version")
 
-  # Check if it can be published (github release must exist )
-  TAGS_GREP=`git ls-remote --tags origin | grep "v$VERSION$" | wc -l`
-  if [[ "$TAGS_GREP" =~ "0" ]]; then
+  # Check if it can be published (github release tag must exist).
+  # Query the single tag ref via gh (env-token auth); 404 when absent.
+  if ! gh api "repos/luigi-project/luigi/git/refs/tags/v$VERSION" >/dev/null 2>&1; then
     echo "Tag (github release) does not exist, not going to publish $VERSION to npm"
     exit 0
   fi
