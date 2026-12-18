@@ -1,11 +1,7 @@
 name: Publish (trusted, additive)
 
 # Consolidated publish workflow for npm trusted publishing.
-# Trusted publishing accepts one workflow file per package as the OIDC
-# trust anchor, so all publish scenarios route through here via `mode`.
-# Manual-only for now; the 9 legacy publish workflows still handle tag
-# pushes and the nightly cron via NPM_LUI_AUTH_TOKEN until each package
-# is migrated on npmjs.com.
+
 
 on:
   workflow_dispatch:
