@@ -62,6 +62,8 @@ jobs:
           key: buildcache-trusted-${{ github.ref }}
       - run: cp -r ~/tmp_build/* .
       - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           case "$MODE" in
             stable)                  bash ./scripts/npmPublish.sh ;;
