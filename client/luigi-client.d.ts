@@ -738,7 +738,7 @@ export type getContext = () => Context;
  * Sets node parameters in Luigi Core. The parameters will be added to the URL.
  * @param {Object} params
  * @param {boolean} keepBrowserHistory
- * @param {boolean} preventLuigiConfigUpdate (optional)
+ * @param {boolean} preventLuigiConfigUpdate (optional) If true, the configChanged function will not be triggered (since NEXTRELEASE). By default it is set to `false`.
  * @memberof Lifecycle
  * @example
  * LuigiClient.addNodeParams({luigi:'rocks'});
@@ -829,7 +829,7 @@ export type getCoreSearchParams = () => CoreSearchParams;
  * Sends search query parameters to Luigi core. If it is allowed on node level it will be added to url.
  * @param {Object} searchParams
  * @param {boolean} keepBrowserHistory
- * @param {boolean} preventLuigiConfigUpdate (optional)
+ * @param {boolean} preventLuigiConfigUpdate (optional) If true, the configChanged function will not be triggered (since 2.29.0). By default it is set to `false`.
  * @memberof Lifecycle
  * @example
  * LuigiClient.addCoreSearchParams({luigi:'rocks'});
