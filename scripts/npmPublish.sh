@@ -9,6 +9,24 @@ BASE_DIR="$( cd "$(dirname "$0")" ; pwd -P )"
 source $BASE_DIR/shared/bashHelpers.sh
 
 
+# Checks whether the exact git tag $1 exists on the repo via gh (env-token auth).
+#   return 0 -> tag exists
+#   return 1 -> HTTP 404, tag genuinely absent
+# Any other failure (auth, network, 5xx, rate limit) is NOT "absent": it is logged
+# and the whole script aborts with exit 1, so a release never silently no-ops.
+function tagExists {
+  local tag=$1 resp status
+  resp=$(gh api "repos/luigi-project/luigi/git/ref/tags/$tag" 2>&1) && return 0
+  status=$(printf '%s' "$resp" | grep -oE '"status":"[0-9]+"' | grep -oE '[0-9]+' | tail -1)
+  if [ "$status" = "404" ]; then
+    return 1
+  fi
+  echoe "ERROR: could not check tag $tag via gh (http status: ${status:-unknown}). Aborting."
+  echo "$resp" >&2
+  exit 1
+}
+
+
 function prepublishChecks {
   cd $BASE_DIR/../client/public
   CLIENT_VERSION=$(node -p "require('./package.json').version")
@@ -22,9 +40,8 @@ function prepublishChecks {
     exit 1
   fi
 
-  # Check if it can be published (github release tag must exist).
-  # Query the single tag ref via gh (env-token auth); 404 when absent.
-  if ! gh api "repos/luigi-project/luigi/git/refs/tags/v$CORE_VERSION" >/dev/null 2>&1; then
+  # Only publish if the github release tag exists; a real error aborts (see tagExists).
+  if ! tagExists "v$CORE_VERSION"; then
     echo "Tag (github release) does not exist, not going to publish $CORE_VERSION to npm"
     exit 0
   fi
@@ -35,9 +52,8 @@ function prepublishCheck {
   cd $BASE_DIR/../$1
   VERSION=$(node -p "require('./package.json').version")
 
-  # Check if it can be published (github release tag must exist).
-  # Query the single tag ref via gh (env-token auth); 404 when absent.
-  if ! gh api "repos/luigi-project/luigi/git/refs/tags/v$VERSION" >/dev/null 2>&1; then
+  # Only publish if the github release tag exists; a real error aborts (see tagExists).
+  if ! tagExists "v$VERSION"; then
     echo "Tag (github release) does not exist, not going to publish $VERSION to npm"
     exit 0
   fi
