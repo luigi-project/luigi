@@ -106,7 +106,7 @@ export class Routing {
     return new URL(location.href).origin === new URL(url).origin ? url : undefined;
   }
 
-  addNodeParams(params: Record<string, any>, keepBrowserHistory: boolean): void {
+  addNodeParams(params: Record<string, any>, keepBrowserHistory: boolean, preventLuigiConfigUpdate = false): void {
     if (!GenericHelpers.isObject(params)) {
       console.log('Params argument must be an object');
       return;
@@ -120,11 +120,14 @@ export class Routing {
       RoutingHelpers.modifySearchParams(params, url.searchParams, paramPrefix);
     }
 
+    // TODO investigate how to handle preventLuigiConfigUpdate with useHashRouting
     this.handleBrowserHistory(keepBrowserHistory, url);
     if (this.luigi.getConfigValue('routing.useHashRouting')) {
       window.dispatchEvent(new HashChangeEvent('hashchange'));
     } else {
-      this.luigi.configChanged();
+      if (!preventLuigiConfigUpdate) {
+        this.luigi.configChanged();
+      }
     }
   }
 
