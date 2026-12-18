@@ -35,7 +35,7 @@ waitForWebServer() {
     sleep 15
   done
 
-  cypress run --env configFile=setuptest.json,url=$TESTURL --browser chrome -c video=false
+  cypress run --env url=$TESTURL --browser chrome
   killWebserver $PORT
 }
 
@@ -44,14 +44,13 @@ cd ..
 mkdir setupTestFolder && cd setupTestFolder
 
 # Install necessary dependencies
-$PKG_MGR install -g $CLI cypress@5.3.0 tar@latest
+$PKG_MGR install -g $CLI cypress@15.21.2 tar@latest
 
 # Create Cypress Config
-echo "{}" > cypress.json
-mkdir cypress
-mkdir cypress/integration
+echo "module.exports = { e2e: { supportFile: false, video: false } };" > cypress.config.js
+mkdir -p cypress/e2e
 pwd
-cp ../luigi/test/e2e-test-application/cypress/e2e/test3/0-setuptests/setup-test.cy.js ./cypress/integration/setup-test.spec.js
+cp ../luigi/test/e2e-test-application/cypress/e2e/test3/0-setuptests/setup-test.cy.js ./cypress/e2e/setup-test.cy.js
 
 #Run actual test
 (set -e && waitForWebServer $PORT $TESTURL) & (
