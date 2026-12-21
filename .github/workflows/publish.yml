@@ -1,11 +1,7 @@
 name: Publish (trusted, additive)
 
 # Consolidated publish workflow for npm trusted publishing.
-# Trusted publishing accepts one workflow file per package as the OIDC
-# trust anchor, so all publish scenarios route through here via `mode`.
-# Manual-only for now; the 9 legacy publish workflows still handle tag
-# pushes and the nightly cron via NPM_LUI_AUTH_TOKEN until each package
-# is migrated on npmjs.com.
+
 
 on:
   workflow_dispatch:
@@ -72,5 +68,5 @@ jobs:
             client-support-angular)  bash ./scripts/npmPublish.sh luigi-client-support-angular-release ;;
             client-support-ui5)      bash ./scripts/npmPublish.sh luigi-client-support-ui5-release ;;
             auth-oidc-pkce)          bash ./scripts/npmPublish.sh auth-oidc-pkce-plugin-release ;;
-            nightly)                 cd scripts && npm ci && NIGHTLY=true npm run release && NIGHTLY_RELEASE_ALL=true npm run publish:nightly ;;
+            nightly)                 cd scripts && node tools/nightly-release.mjs ;;
           esac
