@@ -42,7 +42,7 @@ function addShellbarItem(shellbar, item, navClickFn) {
     }
     itemEl.setAttribute('icon', item.node.icon);
     itemEl.setAttribute('selected', item.selected);
-    itemEl.setAttribute('text', item.label);
+    itemEl.setAttribute('text', item.label || '');
     itemEl.setAttribute('luigi-route', item.node.pathSegment);
     itemEl.addEventListener('click', () => {
       navClickFn(item);
@@ -52,9 +52,9 @@ function addShellbarItem(shellbar, item, navClickFn) {
   if (item.category) {
     const itemEl = document.createElement('ui5-shellbar-item');
     itemEl.setAttribute('icon', item.category.icon);
-    itemEl.setAttribute('text', item.category.label);
+    itemEl.setAttribute('text', item.category.label || '');
     itemEl.setAttribute('category-uid', item.category.id);
-    itemEl.setAttribute('tooltip', item.category.tooltip);
+    itemEl.setAttribute('tooltip', item.category.tooltip || '');
     shellbar.appendChild(itemEl);
     renderCategoryPopover(item.category, itemEl);
     itemEl.addEventListener('click', createCategoryClickHandler(item.category.id));
@@ -350,10 +350,10 @@ function renderNodeOrCategory(item, leftNavData) {
     return frag;
   }
 
-  if (item.node && item.label) {
+  if (item.node) {
     const el = document.createElement('ui5-side-navigation-item');
-    el.setAttribute('text', item.label);
-    el.setAttribute('tooltip', item.tooltip);
+    el.setAttribute('text', item.label || '');
+    el.setAttribute('tooltip', item.tooltip || '');
     if (item.icon) el.setAttribute('icon', item.icon);
     if (item.externalLink?.url) {
       el.setAttribute('href', item.externalLink.url);
@@ -369,8 +369,8 @@ function renderNodeOrCategory(item, leftNavData) {
       badge.setAttribute('slot', 'tag');
       badge.textContent = item.node.statusBadge.label;
       el.appendChild(badge);
-      el.setAttribute('text', `${item.label} [${item.node.statusBadge.label}]`);
-      el.setAttribute('tooltip', `${item.tooltip} [${item.node.statusBadge.label}]`);
+      el.setAttribute('text', `${item.label || ''} [${item.node.statusBadge.label}]`);
+      el.setAttribute('tooltip', `${item.tooltip || ''} [${item.node.statusBadge.label}]`);
     }
     el._luigiItem = item;
     if (item.selected) el.setAttribute('selected', '');
@@ -378,8 +378,8 @@ function renderNodeOrCategory(item, leftNavData) {
   } else if (item.category) {
     if (item.category?.nodes?.length > 0) {
       const el = document.createElement('ui5-side-navigation-item');
-      el.setAttribute('text', item.category.label);
-      el.setAttribute('tooltip', item.category.tooltip);
+      el.setAttribute('text', item.category.label || '');
+      el.setAttribute('tooltip', item.category.tooltip || '');
       if (item.category.icon) el.setAttribute('icon', item.category.icon);
       el.setAttribute('category-uid', leftNavData.basePath + ':' + item.category.id);
       if (readExpandedState(leftNavData.basePath + ':' + item.category.id)) {
@@ -387,22 +387,20 @@ function renderNodeOrCategory(item, leftNavData) {
       }
 
       item.category.nodes.forEach((nodeWrapper) => {
-        if (nodeWrapper.label) {
-          const sub = document.createElement('ui5-side-navigation-sub-item');
-          sub.setAttribute('text', nodeWrapper.label);
-          sub.setAttribute('tooltip', nodeWrapper.tooltip);
-          if (nodeWrapper.icon) sub.setAttribute('icon', nodeWrapper.icon);
-          sub._luigiItem = nodeWrapper;
-          if (nodeWrapper.externalLink?.url) {
-            sub.setAttribute('href', nodeWrapper.externalLink.url);
-            sub.setAttribute('target', nodeWrapper.externalLink.sameWindow ? '_self' : '_blank');
-          } else {
-            sub.setAttribute('luigi-route', leftNavData.basePath + '/' + nodeWrapper.node.pathSegment);
-            if (nodeWrapper.href) sub.setAttribute('href', nodeWrapper.href);
-          }
-          if (nodeWrapper.selected) sub.setAttribute('selected', '');
-          el.appendChild(sub);
+        const sub = document.createElement('ui5-side-navigation-sub-item');
+        sub.setAttribute('text', nodeWrapper.label || '');
+        sub.setAttribute('tooltip', nodeWrapper.tooltip || '');
+        if (nodeWrapper.icon) sub.setAttribute('icon', nodeWrapper.icon);
+        sub._luigiItem = nodeWrapper;
+        if (nodeWrapper.externalLink?.url) {
+          sub.setAttribute('href', nodeWrapper.externalLink.url);
+          sub.setAttribute('target', nodeWrapper.externalLink.sameWindow ? '_self' : '_blank');
+        } else {
+          sub.setAttribute('luigi-route', leftNavData.basePath + '/' + nodeWrapper.node.pathSegment);
+          if (nodeWrapper.href) sub.setAttribute('href', nodeWrapper.href);
         }
+        if (nodeWrapper.selected) sub.setAttribute('selected', '');
+        el.appendChild(sub);
       });
 
       frag.appendChild(el);
