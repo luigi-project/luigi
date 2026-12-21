@@ -1,13 +1,17 @@
 /**
- * Nightly release: bump every published package to a dev version and stage it
- * on npm with the `next` dist-tag.
+ * Nightly release: bump all packages in the release list to dev versions and
+ * stage them on npm with the `next` dist-tag, pending approval.
  *
  * Usage:
  *   cd scripts
  *   node tools/nightly-release.mjs            # bump + stage
- *   node tools/nightly-release.mjs --dry-run  # bump, print the publish commands without running them
+ *   node tools/nightly-release.mjs --dry-run  # update manifests and print staging commands without running them
  *
- * Force-publishes all packages; no changelog, no prompts, no git-diff gating.
+ * Requires all package builds to be completed before running. Do not rebuild
+ * between version bumping and staging.
+ *
+ * Stages all packages unconditionally; no changelog, no prompts, no git-diff gating.
+ * Dry runs also update the publish manifests, but do not stage any packages.
  */
 
 import fs from 'node:fs';
@@ -50,8 +54,8 @@ const packages = [
 ];
 
 /**
- * getVersionSuffix generates a unique dev suffix, e.g. -dev.202612171830
- * @returns {string} version suffix
+ * getVersionSuffix generates a timestamped dev suffix, e.g. -dev.202612171830
+ * @returns {string} version suffix with minute-level precision
  */
 function getVersionSuffix() {
   const pad = (n) => n.toString().padStart(2, '0');
@@ -112,14 +116,18 @@ logHeadline('\nStaging packages with dist-tag next:\n');
 for (const pkg of packages) {
   const dir = dirPath(pkg);
   const manifest = readManifest(dir + '/package.json');
-  const cmd = `npm stage publish ${dir} --access public --tag next`;
-  logStep(`Publishing ${manifest.name}@${manifest.version}`);
+  const cmd = `npm stage publish "${dir}" --access public --tag next`;
+  logStep(`Staging ${manifest.name}@${manifest.version}`);
   if (dryRun) {
     logStep(`[dry-run] would run: ${cmd}`);
     continue;
   }
   logStep(execTrim(cmd));
-  logStep(`Staged ${manifest.name}@${manifest.version} with dist-tag next`);
+  logStep(`Staged ${manifest.name}@${manifest.version} with dist-tag next, pending approval`);
 }
 
-logHeadline(dryRun ? '\nDry run complete (nothing published).' : '\nNightly release staged.');
+logHeadline(
+  dryRun
+    ? '\nDry run complete: publish manifests updated; no packages staged.'
+    : '\nNightly release staged, pending approval.'
+);
