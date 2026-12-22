@@ -245,3 +245,55 @@ describe('CommunicationModule - skipEventsWhenInactive', () => {
     expect(navigationSpy).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('CommunicationModule - addNodeParams', () => {
+  let luigiMock: any;
+  let containerElement: HTMLElement & { viewGroup?: string };
+  let navigationSpy: jest.Mock;
+
+  beforeEach(() => {
+    navigationSpy = jest.fn();
+    luigiMock = {
+      getConfigValue: jest.fn().mockReturnValue(undefined),
+      configChanged: jest.fn(),
+      i18n: jest.fn().mockReturnValue({ setCurrentLocale: jest.fn() }),
+      routing: jest.fn().mockReturnValue({ addNodeParams: jest.fn(), setAnchor: jest.fn() }),
+      ux: jest.fn().mockReturnValue({ collapseLeftSideNav: jest.fn(), openUserSettings: jest.fn() }),
+      navigation: jest.fn().mockReturnValue({ runTimeErrorHandler: navigationSpy }),
+      getEngine: jest.fn().mockReturnValue({ _connector: {} })
+    };
+    containerElement = document.createElement('div') as any;
+    document.body.appendChild(containerElement);
+    CommunicationModule.init(luigiMock);
+    CommunicationModule.addListeners(containerElement, luigiMock);
+  });
+
+  afterEach(() => {
+    containerElement.remove();
+    jest.clearAllMocks();
+  });
+
+  it('should trigger addNodeParams in routing', () => {
+    const payload = {
+      data: {},
+      keepBrowserHistory: false,
+      preventLuigiConfigUpdate: false
+    };
+    const event = Object.assign(new Event('add-node-params-request'), { payload, detail: payload, callback: jest.fn() });
+    containerElement.dispatchEvent(event);
+
+    expect(luigiMock.routing().addNodeParams).toHaveBeenCalledWith({}, false, false);
+  });
+
+  it('should trigger addNodeParams in routing with preventLuigiConfigUpdate', () => {
+    const payload = {
+      data: {},
+      keepBrowserHistory: false,
+      preventLuigiConfigUpdate: true
+    };
+    const event = Object.assign(new Event('add-node-params-request'), { payload, detail: payload, callback: jest.fn() });
+    containerElement.dispatchEvent(event);
+
+    expect(luigiMock.routing().addNodeParams).toHaveBeenCalledWith({}, false, true);
+  });
+});

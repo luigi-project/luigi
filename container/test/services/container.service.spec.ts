@@ -167,6 +167,21 @@ describe('getContainerManager messageListener', () => {
     expect(dispatchedEvent.detail).toEqual({ data: 'some-data', keepBrowserHistory: true });
   });
 
+  it('test add search params request with preventLuigiConfigUpdate', () => {
+    const event = {
+      source: cw,
+      data: {
+        msg: LuigiInternalMessageID.ADD_SEARCH_PARAMS_REQUEST,
+        keepBrowserHistory: true,
+        preventLuigiConfigUpdate: true,
+        data: 'some-data'
+      }
+    };
+    cm.messageListener(event);
+    expect(dispatchedEvent.type).toEqual(Events.ADD_SEARCH_PARAMS_REQUEST);
+    expect(dispatchedEvent.detail).toEqual({ data: 'some-data', keepBrowserHistory: true, preventLuigiConfigUpdate: true });
+  });
+
   it('test add node params request', () => {
     const event = {
       source: cw,
@@ -179,6 +194,21 @@ describe('getContainerManager messageListener', () => {
     cm.messageListener(event);
     expect(dispatchedEvent.type).toEqual(Events.ADD_NODE_PARAMS_REQUEST);
     expect(dispatchedEvent.detail).toEqual({ data: 'some-data', keepBrowserHistory: false });
+  });
+
+  it('test add node params request with preventLuigiConfigUpdate', () => {
+    const event = {
+      source: cw,
+      data: {
+        msg: LuigiInternalMessageID.ADD_NODE_PARAMS_REQUEST,
+        keepBrowserHistory: false,
+        preventLuigiConfigUpdate: true,
+        data: 'some-data'
+      }
+    };
+    cm.messageListener(event);
+    expect(dispatchedEvent.type).toEqual(Events.ADD_NODE_PARAMS_REQUEST);
+    expect(dispatchedEvent.detail).toEqual({ data: 'some-data', keepBrowserHistory: false, preventLuigiConfigUpdate: true });
   });
 
   it('test confirmationModal show request', () => {

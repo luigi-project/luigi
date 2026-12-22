@@ -67,5 +67,6 @@ declare module 'EventPayloads' {
       [key: string]: any;
     };
     keepBrowserHistory?: boolean;
+    preventLuigiConfigUpdate?: boolean;
   }
 }
