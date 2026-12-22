@@ -7,7 +7,6 @@ permissions:
   contents: read
 env:
   CYPRESS_CACHE_FOLDER: ~/cypress-binary-cache
-  CYPRESS_DASHBOARD_RECORD_KEY: ${{ secrets.CYPRESS_DASHBOARD }}
   GH_TOKEN: ${{ github.token }}
 
 jobs:
@@ -23,10 +22,10 @@ jobs:
     name: Compatibility Tests
     needs: prepare
     runs-on: ubuntu-latest
-    env:
-      USE_CYPRESS_DASHBOARD: false
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         with:
           node-version: '24.x'

@@ -228,8 +228,8 @@ export class ContainerService {
                 break;
               case LuigiInternalMessageID.BACK_NAVIGATION_REQUEST:
                 {
-                  let gbctx = event.data?.goBackContext || {};
-                  if (typeof gbctx === 'string') {
+                  let gbctx = event.data?.goBackContext;
+                  if (typeof gbctx === 'string' && gbctx.trim() !== '') {
                     try {
                       gbctx = JSON.parse(gbctx);
                     } catch (e) {
