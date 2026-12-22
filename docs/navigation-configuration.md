@@ -40,7 +40,7 @@ There are three main elements to Luigi:
 
 ## First steps
 
-To configure navigation, edit the JavaScript configuration file of your project, specifically the `navigation:` category. See [application setup](application-setup.md) for instructions on where to find this file for your framework.
+To configure navigation, edit the JavaScript configuration file of your project, specifically the `navigation:` category. The ["Hello World" examples](getting-started.md#hello-world-examples) demonstrate how to configure Luigi with different frameworks.
 
 >**TIP:** You can use [Luigi Fiddle](https://fiddle.luigi-project.io) to experiment with configuration.
 

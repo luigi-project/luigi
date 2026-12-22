@@ -20,7 +20,7 @@ Luigi can run on any operating system and there are no specific requirements for
 
 ## Download and installation
 
-Follow the instructions in [this](https://docs.luigi-project.io/docs/application-setup) document to install Luigi Core. Read [this](https://docs.luigi-project.io/docs/luigi-client-setup) document to install the Luigi Client.
+For Luigi Core, explore the [Getting started examples](https://docs.luigi-project.io/docs/getting-started#hello-world-examples) and follow the installation instructions in each example's README. Read the [Luigi Client installation guide](https://docs.luigi-project.io/docs/luigi-client-setup) to install the Luigi Client.
 
 
 ## Usage
