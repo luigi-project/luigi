@@ -2,49 +2,49 @@ jest.mock('@luigi-project/container', () => ({
   __esModule: true,
   default: {
     CLOSE_CURRENT_MODAL_REQUEST: 'close-current-modal-request',
-    GO_BACK_REQUEST: 'go-back-request',
+    GO_BACK_REQUEST: 'go-back-request'
   },
   LuigiContainer: class {},
-  LuigiCompoundContainer: class {},
+  LuigiCompoundContainer: class {}
 }));
 jest.mock('../../src/services/service-registry', () => ({
-  serviceRegistry: { get: jest.fn() },
+  serviceRegistry: { get: jest.fn() }
 }));
 jest.mock('../../src/services/navigation.service', () => ({
-  NavigationService: class {},
+  NavigationService: class {}
 }));
 jest.mock('../../src/services/preloading.service', () => ({
-  PreloadingService: class {},
+  PreloadingService: class {}
 }));
 jest.mock('../../src/services/routing.service', () => ({
-  RoutingService: class {},
+  RoutingService: class {}
 }));
 jest.mock('../../src/services/dirty-status.service', () => ({
-  DirtyStatusService: class {},
+  DirtyStatusService: class {}
 }));
 jest.mock('../../src/services/viewurl-decorator', () => ({
-  ViewUrlDecoratorSvc: class {},
+  ViewUrlDecoratorSvc: class {}
 }));
 jest.mock('../../src/services/node-data-management.service', () => ({
-  NodeDataManagementService: class {},
+  NodeDataManagementService: class {}
 }));
 jest.mock('../../src/services/modal.service', () => ({
-  ModalService: class {},
+  ModalService: class {}
 }));
 jest.mock('../../src/utilities/helpers/routing-helpers', () => ({
-  RoutingHelpers: { substituteViewUrl: (node: any) => node.viewUrl },
+  RoutingHelpers: { substituteViewUrl: (node: any) => node.viewUrl }
 }));
 jest.mock('../../src/utilities/helpers/navigation-helpers', () => ({
-  NavigationHelpers: { findVirtualTreeRootNode: jest.fn() },
+  NavigationHelpers: { findVirtualTreeRootNode: jest.fn() }
 }));
 jest.mock('../../src/utilities/helpers/generic-helpers', () => ({
   GenericHelpers: {
     getRandomId: () => 'drawer-id',
-    isFunction: (value: any) => typeof value === 'function',
-  },
+    isFunction: (value: any) => typeof value === 'function'
+  }
 }));
 jest.mock('../../src/utilities/helpers/auth-helpers', () => ({
-  AuthHelpers: { getStoredAuthData: jest.fn() },
+  AuthHelpers: { getStoredAuthData: jest.fn() }
 }));
 
 import { readFileSync } from 'node:fs';
@@ -80,28 +80,27 @@ describe('UIModule.openDrawer close callbacks', () => {
       i18n: () => ({ getCurrentLocale: () => 'en' }),
       theming: () => ({
         getCurrentTheme: () => 'sap_horizon',
-        getCSSVariables: async () => ({}),
+        getCSSVariables: async () => ({})
       }),
       getEngine: () => ({
         _connector: connector,
-        _comm: { addListeners: jest.fn() },
-      }),
+        _comm: { addListeners: jest.fn() }
+      })
     };
     dirtyStatusService = {
       getUnsavedChangesModalPromise: jest.fn().mockResolvedValue(undefined),
       shouldShowUnsavedChangesModal: jest.fn().mockReturnValue(false),
-      clearDirtyState: jest.fn(),
+      clearDirtyState: jest.fn()
     };
     navigationService = {
       isValidGoBackContext: jest.fn().mockReturnValue(true),
       removeLastPreservedView: jest.fn(),
-      processGoBackContext: jest.fn(),
+      processGoBackContext: jest.fn()
     };
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
       if (service === DirtyStatusService) return dirtyStatusService;
       if (service === NavigationService) return navigationService;
-      if (service === ViewUrlDecoratorSvc)
-        return { applyDecorators: (url: string) => url };
+      if (service === ViewUrlDecoratorSvc) return { applyDecorators: (url: string) => url };
       throw new Error(`Unexpected service: ${service.name}`);
     });
     callback = jest.fn();
@@ -113,19 +112,15 @@ describe('UIModule.openDrawer close callbacks', () => {
     UIModule.drawerContainer = undefined;
     UIModule.drawerData = undefined;
     UIModule.navService = originalNavService;
-    document
-      .querySelectorAll('.lui-drawer, .luigi-alert--overlay')
-      .forEach((element) => element.remove());
+    document.querySelectorAll('.lui-drawer, .luigi-alert--overlay').forEach((element) => element.remove());
   });
 
-  async function openDrawer(
-    onCloseCallback: ((value?: any) => void) | undefined = callback,
-  ) {
+  async function openDrawer(onCloseCallback: ((value?: any) => void) | undefined = callback) {
     await UIModule.openDrawer(
       luigi,
       { viewUrl: '/drawer.html', loadingIndicator: { enabled: false } },
       {},
-      onCloseCallback,
+      onCloseCallback
     );
     [container, , closeViaX] = connector.renderDrawer.mock.calls[0];
     closePromise = connector.renderDrawer.mock.calls[0][3]();
@@ -136,50 +131,38 @@ describe('UIModule.openDrawer close callbacks', () => {
       await closeViaX();
     } else {
       container.dispatchEvent(
-        new CustomEvent(
-          path === 'goBack'
-            ? Events.GO_BACK_REQUEST
-            : Events.CLOSE_CURRENT_MODAL_REQUEST,
-          {
-            detail: context,
-          },
-        ),
+        new CustomEvent(path === 'goBack' ? Events.GO_BACK_REQUEST : Events.CLOSE_CURRENT_MODAL_REQUEST, {
+          detail: context
+        })
       );
       // Allow the async event handler and promise observers to finish.
       await Promise.resolve();
     }
   }
 
-  it.each(['closeCurrentModal', 'X', 'goBack'])(
-    'notifies and cleans up exactly once via %s',
-    async (path) => {
-      await openDrawer();
-      await close(path);
-      await closePromise;
+  it.each(['closeCurrentModal', 'X', 'goBack'])('notifies and cleans up exactly once via %s', async (path) => {
+    await openDrawer();
+    await close(path);
+    await closePromise;
 
-      expect(callback).toHaveBeenCalledTimes(1);
-      if (path === 'goBack') {
-        expect(callback).toHaveBeenCalledWith('returned context');
-      } else {
-        expect(callback).toHaveBeenCalledWith();
-      }
-      expect(UIModule.drawerContainer).toBeUndefined();
-      expect(UIModule.drawerData).toBeUndefined();
-      expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
-      expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledWith(
-        container,
-      );
+    expect(callback).toHaveBeenCalledTimes(1);
+    if (path === 'goBack') {
+      expect(callback).toHaveBeenCalledWith('returned context');
+    } else {
+      expect(callback).toHaveBeenCalledWith();
+    }
+    expect(UIModule.drawerContainer).toBeUndefined();
+    expect(UIModule.drawerData).toBeUndefined();
+    expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
+    expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledWith(container);
 
-      await close('X');
-      await close('closeCurrentModal');
-      await close('goBack');
-      expect(callback).toHaveBeenCalledTimes(1);
-      expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
-      expect(
-        dirtyStatusService.getUnsavedChangesModalPromise,
-      ).toHaveBeenCalledTimes(1);
-    },
-  );
+    await close('X');
+    await close('closeCurrentModal');
+    await close('goBack');
+    expect(callback).toHaveBeenCalledTimes(1);
+    expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
+    expect(dirtyStatusService.getUnsavedChangesModalPromise).toHaveBeenCalledTimes(1);
+  });
 
   it.each(['closeCurrentModal', 'X', 'goBack'])(
     'keeps the drawer pending when confirmation is cancelled via %s',
@@ -187,9 +170,7 @@ describe('UIModule.openDrawer close callbacks', () => {
       await openDrawer();
       const settled = jest.fn();
       closePromise.then(settled);
-      dirtyStatusService.getUnsavedChangesModalPromise.mockRejectedValueOnce(
-        new Error('cancelled'),
-      );
+      dirtyStatusService.getUnsavedChangesModalPromise.mockRejectedValueOnce(new Error('cancelled'));
 
       await close(path);
       expect(callback).not.toHaveBeenCalled();
@@ -201,7 +182,7 @@ describe('UIModule.openDrawer close callbacks', () => {
       await closePromise;
       expect(callback).toHaveBeenCalledTimes(1);
       expect(settled).toHaveBeenCalledTimes(1);
-    },
+    }
   );
 
   it('resolves and cleans up even if the caller callback throws', async () => {
@@ -226,7 +207,7 @@ describe('UIModule.openDrawer close callbacks', () => {
     dirtyStatusService.getUnsavedChangesModalPromise.mockReturnValueOnce(
       new Promise<void>((resolve) => {
         confirm = resolve;
-      }),
+      })
     );
     const pendingClose = closeViaX();
     await close('closeCurrentModal');
@@ -247,12 +228,8 @@ describe('UIModule.openDrawer close callbacks', () => {
     jest.runAllTimers();
 
     expect(callback).toHaveBeenCalledWith(context);
-    expect(navigationService.isValidGoBackContext).toHaveBeenCalledWith(
-      context,
-    );
-    expect(navigationService.processGoBackContext).toHaveBeenCalledWith(
-      context,
-    );
+    expect(navigationService.isValidGoBackContext).toHaveBeenCalledWith(context);
+    expect(navigationService.processGoBackContext).toHaveBeenCalledWith(context);
   });
 
   it('does not clear the reference to a newer drawer when an older one closes', async () => {
@@ -270,13 +247,8 @@ describe('UIModule.openDrawer close callbacks', () => {
   });
 
   it('closes without an optional caller callback', async () => {
-    await UIModule.openDrawer(
-      luigi,
-      { loadingIndicator: { enabled: false } },
-      {},
-    );
-    const [, , closeViaX, onCloseRequest] =
-      connector.renderDrawer.mock.calls[0];
+    await UIModule.openDrawer(luigi, { loadingIndicator: { enabled: false } }, {});
+    const [, , closeViaX, onCloseRequest] = connector.renderDrawer.mock.calls[0];
     await closeViaX();
     await onCloseRequest();
     expect(UIModule.drawerContainer).toBeUndefined();
@@ -287,31 +259,25 @@ describe('UIModule.openDrawer close callbacks', () => {
     async (path) => {
       let ui5Connector: any;
       runInNewContext(
-        readFileSync(
-          resolve(
-            __dirname,
-            '../../dev-tools/templates/simple/luigi-ui/lui-ui5wc.js',
-          ),
-          'utf8',
-        ),
+        readFileSync(resolve(__dirname, '../../dev-tools/templates/simple/luigi-ui/lui-ui5wc.js'), 'utf8'),
         {
           Luigi: {
             getEngine: () => ({
               bootstrap: (value: any) => {
                 ui5Connector = value;
-              },
-            }),
+              }
+            })
           },
           window: { addEventListener: jest.fn() },
           document,
-          console,
-        },
+          console
+        }
       );
       const overlay = document.createElement('div');
       overlay.className = 'luigi-alert--overlay';
       Object.assign(overlay, {
         hidePopover: jest.fn(),
-        showPopover: jest.fn(),
+        showPopover: jest.fn()
       });
       document.body.appendChild(overlay);
       connector.renderDrawer.mockImplementation(ui5Connector.renderDrawer);
@@ -327,12 +293,10 @@ describe('UIModule.openDrawer close callbacks', () => {
       await closePromise;
 
       expect(callback).toHaveBeenCalledTimes(1);
-      expect(
-        dirtyStatusService.getUnsavedChangesModalPromise,
-      ).toHaveBeenCalledTimes(1);
+      expect(dirtyStatusService.getUnsavedChangesModalPromise).toHaveBeenCalledTimes(1);
       expect(dirtyStatusService.clearDirtyState).toHaveBeenCalledTimes(1);
       expect(UIModule.drawerContainer).toBeUndefined();
       expect(dialog.isConnected).toBe(false);
-    },
+    }
   );
 });
