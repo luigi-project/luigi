@@ -183,13 +183,15 @@ export class ContainerService {
               case LuigiInternalMessageID.ADD_SEARCH_PARAMS_REQUEST:
                 this.dispatch(Events.ADD_SEARCH_PARAMS_REQUEST, targetCnt, {
                   data: event.data.data,
-                  keepBrowserHistory: event.data.keepBrowserHistory
+                  keepBrowserHistory: event.data.keepBrowserHistory,
+                  preventLuigiConfigUpdate: event.data.preventLuigiConfigUpdate
                 } as ParamsRequestPayload);
                 break;
               case LuigiInternalMessageID.ADD_NODE_PARAMS_REQUEST:
                 this.dispatch(Events.ADD_NODE_PARAMS_REQUEST, targetCnt, {
                   data: event.data.data,
-                  keepBrowserHistory: event.data.keepBrowserHistory
+                  keepBrowserHistory: event.data.keepBrowserHistory,
+                  preventLuigiConfigUpdate: event.data.preventLuigiConfigUpdate
                 } as ParamsRequestPayload);
                 break;
               case LuigiInternalMessageID.SHOW_CONFIRMATION_MODAL_REQUEST:

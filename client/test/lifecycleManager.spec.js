@@ -214,11 +214,12 @@ describe('LifecycleManager', () => {
   describe('addNodeParams', () => {
     it('sends post message with params', () => {
       const spy = jest.spyOn(helpers, 'sendPostMessageToLuigiCore').mockImplementation(() => {});
-      lcManager.addNodeParams({ sort: 'asc' }, true);
+      lcManager.addNodeParams({ sort: 'asc' }, true, true);
       expect(spy).toHaveBeenCalledWith({
         msg: 'luigi.addNodeParams',
         data: { sort: 'asc' },
-        keepBrowserHistory: true
+        keepBrowserHistory: true,
+        preventLuigiConfigUpdate: true
       });
       spy.mockRestore();
     });
@@ -230,10 +231,13 @@ describe('LifecycleManager', () => {
       spy.mockRestore();
     });
 
-    it('defaults keepBrowserHistory to true', () => {
+    it('defaults keepBrowserHistory to true and preventLuigiConfigUpdate to false', () => {
       const spy = jest.spyOn(helpers, 'sendPostMessageToLuigiCore').mockImplementation(() => {});
       lcManager.addNodeParams({ page: 2 });
-      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ keepBrowserHistory: true }));
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({
+        keepBrowserHistory: true,
+        preventLuigiConfigUpdate: false
+      }));
       spy.mockRestore();
     });
   });
