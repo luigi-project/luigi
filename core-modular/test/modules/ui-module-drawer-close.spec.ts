@@ -53,6 +53,7 @@ import { runInNewContext } from 'node:vm';
 import Events from '@luigi-project/container';
 import { UIModule } from '../../src/modules/ui-module';
 import { DirtyStatusService } from '../../src/services/dirty-status.service';
+import { NavigationService } from '../../src/services/navigation.service';
 import { ViewUrlDecoratorSvc } from '../../src/services/viewurl-decorator';
 import { serviceRegistry } from '../../src/services/service-registry';
 
@@ -60,6 +61,7 @@ describe('UIModule.openDrawer close callbacks', () => {
   let luigi: any;
   let connector: any;
   let dirtyStatusService: any;
+  let navigationService: any;
   let callback: jest.Mock;
   let container: HTMLElement;
   let closePromise: Promise<void>;
@@ -90,8 +92,14 @@ describe('UIModule.openDrawer close callbacks', () => {
       shouldShowUnsavedChangesModal: jest.fn().mockReturnValue(false),
       clearDirtyState: jest.fn(),
     };
+    navigationService = {
+      isValidGoBackContext: jest.fn().mockReturnValue(true),
+      removeLastPreservedView: jest.fn(),
+      processGoBackContext: jest.fn(),
+    };
     (serviceRegistry.get as jest.Mock).mockImplementation((service: any) => {
       if (service === DirtyStatusService) return dirtyStatusService;
+      if (service === NavigationService) return navigationService;
       if (service === ViewUrlDecoratorSvc)
         return { applyDecorators: (url: string) => url };
       throw new Error(`Unexpected service: ${service.name}`);
@@ -232,10 +240,6 @@ describe('UIModule.openDrawer close callbacks', () => {
 
   it('preserves goBack context processing', async () => {
     jest.useFakeTimers();
-    UIModule.navService = {
-      removeLastPreservedView: jest.fn(),
-      processGoBackContext: jest.fn(),
-    } as any;
     const context = { saved: true };
     await openDrawer();
     await close('goBack', context);
@@ -243,10 +247,10 @@ describe('UIModule.openDrawer close callbacks', () => {
     jest.runAllTimers();
 
     expect(callback).toHaveBeenCalledWith(context);
-    expect(UIModule.navService.removeLastPreservedView).toHaveBeenCalledTimes(
-      1,
+    expect(navigationService.isValidGoBackContext).toHaveBeenCalledWith(
+      context,
     );
-    expect(UIModule.navService.processGoBackContext).toHaveBeenCalledWith(
+    expect(navigationService.processGoBackContext).toHaveBeenCalledWith(
       context,
     );
   });

@@ -618,6 +618,7 @@ export const UIModule = {
     UIModule.modalContainer.push(lc);
     const routingService = serviceRegistry.get(RoutingService);
     const modalService = serviceRegistry.get(ModalService);
+    const navService = serviceRegistry.get(NavigationService);
     const dirtyStatusService = serviceRegistry.get(DirtyStatusService);
 
     let resolved = false;
@@ -645,8 +646,8 @@ export const UIModule = {
           resolved = true;
           resolve();
           modalService.removeLastModalFromStack();
-          if (UIModule.navService.isValidGoBackContext(goBackValue)) {
-            setTimeout(() => UIModule.navService.processGoBackContext(goBackValue));
+          if (navService.isValidGoBackContext(goBackValue)) {
+            setTimeout(() => navService.processGoBackContext(goBackValue));
           }
         };
 
@@ -741,6 +742,7 @@ export const UIModule = {
     luigiParams?: LuigiParams
   ) => {
     const dirtyStatusService = serviceRegistry.get(DirtyStatusService);
+    const navService = serviceRegistry.get(NavigationService);
 
     if (UIModule.drawerContainer) {
       if (dirtyStatusService.shouldShowUnsavedChangesModal(UIModule.drawerContainer)) {
@@ -777,8 +779,8 @@ export const UIModule = {
         if (resolved) return;
         resolved = true;
         resolve();
-        if (UIModule.navService.isValidGoBackContext(goBackValue)) {
-          setTimeout(() => UIModule.navService.processGoBackContext(goBackValue));
+        if (navService.isValidGoBackContext(goBackValue)) {
+          setTimeout(() => navService.processGoBackContext(goBackValue));
         }
       };
 
