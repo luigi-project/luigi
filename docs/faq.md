@@ -57,7 +57,7 @@ You can find a detailed response to this question [here](https://github.com/luig
 
 ### Where can I download Luigi?
 
-The Luigi project can be found on [GitHub](https://github.com/luigi-project/luigi). Depending on the UI framework you use, there are different setups for Luigi. You can find more information here: [application setup](application-setup.md).
+The Luigi project can be found on [GitHub](https://github.com/luigi-project/luigi). The [Getting started guide](getting-started.md) introduces Luigi and links to example applications for different frameworks. Follow each example's README for installation instructions.
 
 ### Does Luigi provide micro frontend to micro frontend communication?
 
