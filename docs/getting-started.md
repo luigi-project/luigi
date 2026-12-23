@@ -18,7 +18,7 @@ meta -->
 
 This document contains the following sections:
 * [Overview](#overview)
-* [Quick setup](#quick-setup)
+* [Installation](#installation)
 * [Examples](#examples)
 * [How to obtain support](#how-to-obtain-support)
 
@@ -61,11 +61,11 @@ Luigi consists of two main parts:
 * [API](luigi-client-api.md)  - diverse API functions which can be used on the micro frontend side.
 * [Communication](communication.md)  - sending messages between the micro frontend and the main application (Luigi Core module).
 
-## Quick setup
+## Installation
 
 ### Luigi Core
 
-You can find Luigi setup examples for different frameworks [here](application-setup.md). 
+To get started with Luigi Core, explore the [examples below](#examples). For framework-specific applications, follow the installation instructions in each ["Hello World" example's README](#hello-world-examples).
 
 ### Luigi Client
 

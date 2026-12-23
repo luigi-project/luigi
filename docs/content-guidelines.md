@@ -27,7 +27,6 @@ Documentation on the Luigi website follows the structure below. When adding a ne
 
 ### Luigi Core
 
-- [Installation](application-setup.md)
 - [Basic navigation](navigation-configuration.md)
 - [Advanced navigation](navigation-advanced.md)
 - [Navigation parameters reference](navigation-parameters-reference.md)
