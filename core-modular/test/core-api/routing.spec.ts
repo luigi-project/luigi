@@ -134,25 +134,13 @@ describe('Routing', () => {
       expect(configChangedSpy).not.toHaveBeenCalled();
     });
 
-    it('adds prefixed node params via standard search and notifies via configChanged', () => {
+    it('adds prefixed node params via standard search', () => {
       luigiMock.getConfigValue.mockImplementation((key: string) => {
         if (key === 'routing.useHashRouting') return false;
         if (key === 'routing.nodeParamPrefix') return '~';
         return undefined;
       });
       routing.addNodeParams({ id: '42' }, false);
-      // URLSearchParams encodes `~` as %7E in the serialized form.
-      expect(decodeURIComponent(location.search)).toContain('~id=42');
-      expect(configChangedSpy).toHaveBeenCalled();
-    });
-
-    it('adds prefixed node params via standard search and does not notify via configChanged', () => {
-      luigiMock.getConfigValue.mockImplementation((key: string) => {
-        if (key === 'routing.useHashRouting') return false;
-        if (key === 'routing.nodeParamPrefix') return '~';
-        return undefined;
-      });
-      routing.addNodeParams({ id: '42' }, false, true);
       // URLSearchParams encodes `~` as %7E in the serialized form.
       expect(decodeURIComponent(location.search)).toContain('~id=42');
       expect(configChangedSpy).not.toHaveBeenCalled();
@@ -170,6 +158,51 @@ describe('Routing', () => {
       routing.addNodeParams({ id: '7' }, false);
       const fired = dispatchSpy.mock.calls.find(([ev]) => (ev as Event).type === 'hashchange');
       expect(fired).toBeDefined();
+      expect(configChangedSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not emit a hashchange event when hash routing is enabled and preventLuigiConfigUpdate is present', () => {
+      useHashRouting = true;
+      luigiMock.getConfigValue.mockImplementation((key: string) => {
+        if (key === 'routing.useHashRouting') return true;
+        if (key === 'routing.nodeParamPrefix') return '~';
+        return undefined;
+      });
+      window.history.replaceState({}, '', 'http://localhost/#/path');
+      const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
+      routing.addNodeParams({ id: '7' }, false, true);
+      const fired = dispatchSpy.mock.calls.find(([ev]) => (ev as Event).type === 'hashchange');
+      expect(fired).not.toBeDefined();
+      expect(configChangedSpy).not.toHaveBeenCalled();
+    });
+
+    it('emits a popstate event when hash routing is disabled', () => {
+      useHashRouting = false;
+      luigiMock.getConfigValue.mockImplementation((key: string) => {
+        if (key === 'routing.useHashRouting') return false;
+        if (key === 'routing.nodeParamPrefix') return '~';
+        return undefined;
+      });
+      window.history.replaceState({}, '', 'http://localhost/#/path');
+      const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
+      routing.addNodeParams({ id: '7' }, false);
+      const fired = dispatchSpy.mock.calls.find(([ev]) => (ev as Event).type === 'popstate');
+      expect(fired).toBeDefined();
+      expect(configChangedSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not emit a popstate event when hash routing is disabled and preventLuigiConfigUpdate is present', () => {
+      useHashRouting = false;
+      luigiMock.getConfigValue.mockImplementation((key: string) => {
+        if (key === 'routing.useHashRouting') return false;
+        if (key === 'routing.nodeParamPrefix') return '~';
+        return undefined;
+      });
+      window.history.replaceState({}, '', 'http://localhost/#/path');
+      const dispatchSpy = jest.spyOn(window, 'dispatchEvent');
+      routing.addNodeParams({ id: '7' }, false, true);
+      const fired = dispatchSpy.mock.calls.find(([ev]) => (ev as Event).type === 'popstate');
+      expect(fired).not.toBeDefined();
       expect(configChangedSpy).not.toHaveBeenCalled();
     });
   });
