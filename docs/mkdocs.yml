@@ -7,7 +7,6 @@ nav:
     - FAQ: faq.md
     - Versions: versions.md
   - Luigi Core: 
-    - Quick setup: application-setup.md
     - General settings: general-settings.md 
     - UI features: luigi-ux-features.md 
     - Lifecycle hooks: lifecycle-hooks.md 
