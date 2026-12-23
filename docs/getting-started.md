@@ -167,16 +167,6 @@ In the **Examples** section of our documentation, you can find links to several 
 
 You can install them by following the instructions in the `README` file of each example.
 
-### Luigi shopping app (tutorial)
-
-Our [tutorial](https://developers.sap.com/group.luigi-app.html) on how to create a React and UI5 web-shopping application is intended for beginners, but it still delves deeper into Luigi's functions. It covers topics such as:
-- how to create a Luigi app from scratch
-- how to use the Luigi Core and Client APIs
-- how to create a micro frontend
-- how to add localization to your app and display it in multiple languages
-
-Alternatively, the tutorial app can be installed directly by following the `README` file of [this GitHub repository](https://github.com/SAP-samples/luigi-micro-frontend-application).
-
 ### e2e example
 
 This example application was created for testing purposes and it includes all possible Luigi features in one place. It is useful if you want to explore our framework in more detail or [contribute](https://github.com/luigi-project/luigi/blob/main/CONTRIBUTING.md) to the Luigi project.
