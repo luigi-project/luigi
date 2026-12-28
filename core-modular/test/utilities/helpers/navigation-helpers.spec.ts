@@ -358,6 +358,67 @@ describe('Navigation-helpers', () => {
     });
   });
 
+  describe('generateTooltipText', () => {
+    const luigiMock: Luigi = {
+      i18n: jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key }),
+      getConfigValue: (key: string) => {
+        if (key === 'navigation.defaults.tooltipText') {
+          return undefined;
+        }
+      }
+    } as unknown as Luigi;
+
+    it('should return second argument by default', () => {
+      const node: Node = { label: 'Node Label' };
+      const result = NavigationHelpers.generateTooltipText(node, 'Translated Node Label', luigiMock);
+
+      expect(result).toEqual('Translated Node Label');
+    });
+
+    it('should return second argument when default tooltipText is set to true', () => {
+      const node: Node = { label: 'Node Label' };
+      luigiMock.getConfigValue = jest.fn().mockImplementation((key: string) => {
+        if (key === 'navigation.defaults.tooltipText') {
+          return true;
+        }
+      });
+      const result = NavigationHelpers.generateTooltipText(node, 'Translated Node Label', luigiMock);
+
+      expect(result).toEqual('Translated Node Label');
+    });
+
+    it('should return empty string when default tooltipText is set to false', () => {
+      const node: Node = { label: 'Node Label' };
+      luigiMock.getConfigValue = jest.fn().mockImplementation((key: string) => {
+        if (key === 'navigation.defaults.tooltipText') {
+          return false;
+        }
+      });
+      const result = NavigationHelpers.generateTooltipText(node, 'Translated Node Label', luigiMock);
+
+      expect(result).toEqual('');
+    });
+
+    it('should return translated tooltip when default tooltipText is set as string', () => {
+      const node: Node = { label: 'Node Label' };
+      luigiMock.getConfigValue = jest.fn().mockImplementation((key: string) => {
+        if (key === 'navigation.defaults.tooltipText') {
+          return 'Custom Tooltip';
+        }
+      });
+      const result = NavigationHelpers.generateTooltipText(node, 'Translated Node Label', luigiMock);
+
+      expect(result).toEqual('Translated Custom Tooltip');
+    });
+
+    it('should return translated tooltip when node tooltipText is set as string', () => {
+      const node: Node = { label: 'Node Label', tooltipText: 'Node Tooltip' };
+      const result = NavigationHelpers.generateTooltipText(node, 'Translated Node Label', luigiMock);
+
+      expect(result).toEqual('Translated Node Tooltip');
+    });
+  });
+
   describe('openExternalLink', () => {
     let windowOpenSpy: jest.SpyInstance;
     const originalLocation = window.location;

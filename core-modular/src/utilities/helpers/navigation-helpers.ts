@@ -92,11 +92,12 @@ export const NavigationHelpers = {
 
     switch (ttText) {
       case undefined:
+      case true:
         return translation;
       case false:
         return '';
       default:
-        return luigi.i18n().getTranslation(ttText as string);
+        return RoutingHelpers.resolveNodeLabel({...node, ...{ label: ttText as string }}, luigi);
     }
   },
 

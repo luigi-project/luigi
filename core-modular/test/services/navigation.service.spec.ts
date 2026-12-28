@@ -1266,14 +1266,14 @@ describe('NavigationService', () => {
 
   describe('NavigationService.buildNavItems', () => {
     it('should return empty array if nodes is empty', async () => {
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [],
         nodesInPath: [],
         rootNodes: [],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([], undefined, pathData);
       expect(data.items).toEqual([]);
     });
 
@@ -1287,14 +1287,14 @@ describe('NavigationService', () => {
       const node2: Node = { pathSegment: 'node2', label: 'Node 2', children: [] };
       const selectedNode: Node = node2;
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => key });
-      const pathData = {
+      const pathData: any = {
         selectedNode,
         selectedNodeChildren: [node1, node2],
         nodesInPath: [],
         rootNodes: [node1, node2],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1, node2], selectedNode, pathData, true);
+      const data = await navigationService.buildNavItems([node1, node2], selectedNode, pathData);
       expect(data.items).toEqual([
         {
           altText: undefined,
@@ -1338,14 +1338,14 @@ describe('NavigationService', () => {
         badgeCounter: { count: () => 2 }
       };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1, node2],
         nodesInPath: [],
         rootNodes: [node1, node2],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1, node2], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1, node2], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].category?.id).toBe('cat1');
       expect(data.items[0].category?.nodes?.length).toBe(2);
@@ -1355,36 +1355,74 @@ describe('NavigationService', () => {
       expect(data.items[0].category?.nodes?.[1].node?.badgeCounter?.count?.()).toBe(2);
     });
 
-    it('test translated category label', async () => {
+    it('test translated category label and tooltip', async () => {
       const category = { id: 'cat1', label: 'Category 1' };
       const node1: Node = { pathSegment: 'node1', label: 'Node 1', category, children: [] };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1],
         nodesInPath: [],
         rootNodes: [node1],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].category?.label).toBe('Translated Category 1');
+      expect(data.items[0].category?.tooltip).toBe('Translated Category 1');
     });
 
     it('translated node label and tooltip', async () => {
       const node1: Node = { pathSegment: 'node1', label: 'Node 1', tooltipText: 'Tooltip 1', children: [] };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1],
         nodesInPath: [],
         rootNodes: [node1],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].label).toBe('Translated Node 1');
       expect(data.items[0].tooltip).toBe('Translated Tooltip 1');
+    });
+
+    it('translated tooltip based on default tooltip', async () => {
+      const node1: Node = { pathSegment: 'node2', label: 'Node 2', children: [] };
+      luigiMock.getConfigValue = jest.fn().mockImplementation((key: string) => {
+        if (key === 'navigation.defaults.tooltipText') {
+          return 'Custom Tooltip';
+        }
+      });
+      luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
+      const pathData: any = {
+        selectedNode: undefined,
+        selectedNodeChildren: [node1],
+        nodesInPath: [],
+        rootNodes: [node1],
+        pathParams: {}
+      };
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
+      expect(data.items.length).toBe(1);
+      expect(data.items[0].label).toBe('Translated Node 2');
+      expect(data.items[0].tooltip).toBe('Translated Custom Tooltip');
+    });
+
+    it('translated tooltip based on label', async () => {
+      const node1: Node = { pathSegment: 'node3', label: 'Node 3', children: [] };
+      luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
+      const pathData: any = {
+        selectedNode: undefined,
+        selectedNodeChildren: [node1],
+        nodesInPath: [],
+        rootNodes: [node1],
+        pathParams: {}
+      };
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
+      expect(data.items.length).toBe(1);
+      expect(data.items[0].label).toBe('Translated Node 3');
+      expect(data.items[0].tooltip).toBe('Translated Node 3');
     });
 
     it('should include href when addNavHrefs is true', async () => {
@@ -1399,7 +1437,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].href).toBe('#/projects');
       expect(RoutingHelpers.getNodeHref).toHaveBeenCalledWith(node1, {}, luigiMock);
       jest.restoreAllMocks();
@@ -1417,7 +1455,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].href).toBeUndefined();
       jest.restoreAllMocks();
     });
@@ -1435,7 +1473,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].category?.nodes?.[0].href).toBe('/node1');
       jest.restoreAllMocks();
     });
