@@ -42,7 +42,8 @@ function addShellbarItem(shellbar, item, navClickFn) {
     }
     itemEl.setAttribute('icon', item.node.icon);
     itemEl.setAttribute('selected', item.selected);
-    itemEl.setAttribute('text', item.label);
+    itemEl.setAttribute('text', item.label || '');
+    itemEl.setAttribute('tooltip', item.tooltip || '');
     itemEl.setAttribute('luigi-route', item.node.pathSegment);
     itemEl.addEventListener('click', () => {
       navClickFn(item);
@@ -52,9 +53,9 @@ function addShellbarItem(shellbar, item, navClickFn) {
   if (item.category) {
     const itemEl = document.createElement('ui5-shellbar-item');
     itemEl.setAttribute('icon', item.category.icon);
-    itemEl.setAttribute('text', item.category.label);
+    itemEl.setAttribute('text', item.category.label || '');
     itemEl.setAttribute('category-uid', item.category.id);
-    itemEl.setAttribute('tooltip', item.category.tooltip);
+    itemEl.setAttribute('tooltip', item.category.tooltip || '');
     shellbar.appendChild(itemEl);
     renderCategoryPopover(item.category, itemEl);
     itemEl.addEventListener('click', createCategoryClickHandler(item.category.id));

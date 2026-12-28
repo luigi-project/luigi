@@ -418,27 +418,30 @@ export class NavigationService {
           items.push(catNode);
         }
 
+        const nodeLabel = node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined;
+
         catNode.category?.nodes?.push({
           altText: node.altText,
           externalLink,
           href: nodeHref,
           icon: node.icon,
-          label: node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined,
+          label: nodeLabel,
           node,
           selected: node === selectedNode,
-          tooltip: node.label ? this.resolveTooltipText(node, node.label) : undefined
+          tooltip: nodeLabel ? this.resolveTooltipText(node, nodeLabel) : undefined
         });
       } else {
+        const nodeLabel = node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined;
         const navItem = {
           altText: node.altText,
           badgeCounter: node.badgeCounter,
           externalLink,
           href: nodeHref,
           icon: node.icon,
-          label: node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined,
+          label: nodeLabel,
           node,
           selected: node === selectedNode,
-          tooltip: node.label ? this.resolveTooltipText(node, node.label) : undefined
+          tooltip: nodeLabel ? this.resolveTooltipText(node, nodeLabel) : undefined
         };
 
         if (node.category && !isCategoryValid) {
