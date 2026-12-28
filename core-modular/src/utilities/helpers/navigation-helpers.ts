@@ -97,7 +97,7 @@ export const NavigationHelpers = {
       case false:
         return '';
       default:
-        return RoutingHelpers.resolveNodeLabel({...node, ...{ label: ttText as string }}, luigi);
+        return RoutingHelpers.resolveNodeLabel({ ...node, ...{ label: ttText as string } }, luigi);
     }
   },
 
