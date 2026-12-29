@@ -1266,14 +1266,14 @@ describe('NavigationService', () => {
 
   describe('NavigationService.buildNavItems', () => {
     it('should return empty array if nodes is empty', async () => {
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [],
         nodesInPath: [],
         rootNodes: [],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([], undefined, pathData);
       expect(data.items).toEqual([]);
     });
 
@@ -1287,14 +1287,14 @@ describe('NavigationService', () => {
       const node2: Node = { pathSegment: 'node2', label: 'Node 2', children: [] };
       const selectedNode: Node = node2;
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => key });
-      const pathData = {
+      const pathData: any = {
         selectedNode,
         selectedNodeChildren: [node1, node2],
         nodesInPath: [],
         rootNodes: [node1, node2],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1, node2], selectedNode, pathData, true);
+      const data = await navigationService.buildNavItems([node1, node2], selectedNode, pathData);
       expect(data.items).toEqual([
         {
           altText: undefined,
@@ -1338,14 +1338,14 @@ describe('NavigationService', () => {
         badgeCounter: { count: () => 2 }
       };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1, node2],
         nodesInPath: [],
         rootNodes: [node1, node2],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1, node2], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1, node2], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].category?.id).toBe('cat1');
       expect(data.items[0].category?.nodes?.length).toBe(2);
@@ -1355,33 +1355,34 @@ describe('NavigationService', () => {
       expect(data.items[0].category?.nodes?.[1].node?.badgeCounter?.count?.()).toBe(2);
     });
 
-    it('test translated category label', async () => {
+    it('test translated category label and tooltip', async () => {
       const category = { id: 'cat1', label: 'Category 1' };
       const node1: Node = { pathSegment: 'node1', label: 'Node 1', category, children: [] };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1],
         nodesInPath: [],
         rootNodes: [node1],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].category?.label).toBe('Translated Category 1');
+      expect(data.items[0].category?.tooltip).toBe('Translated Category 1');
     });
 
     it('translated node label and tooltip', async () => {
       const node1: Node = { pathSegment: 'node1', label: 'Node 1', tooltipText: 'Tooltip 1', children: [] };
       luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => 'Translated ' + key });
-      const pathData = {
+      const pathData: any = {
         selectedNode: undefined,
         selectedNodeChildren: [node1],
         nodesInPath: [],
         rootNodes: [node1],
         pathParams: {}
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items.length).toBe(1);
       expect(data.items[0].label).toBe('Translated Node 1');
       expect(data.items[0].tooltip).toBe('Translated Tooltip 1');
@@ -1399,7 +1400,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].href).toBe('#/projects');
       expect(RoutingHelpers.getNodeHref).toHaveBeenCalledWith(node1, {}, luigiMock);
       jest.restoreAllMocks();
@@ -1417,7 +1418,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].href).toBeUndefined();
       jest.restoreAllMocks();
     });
@@ -1435,7 +1436,7 @@ describe('NavigationService', () => {
         pathParams: {},
         matchedPath: ''
       };
-      const data = await navigationService.buildNavItems([node1], undefined, pathData, true);
+      const data = await navigationService.buildNavItems([node1], undefined, pathData);
       expect(data.items[0].category?.nodes?.[0].href).toBe('/node1');
       jest.restoreAllMocks();
     });
@@ -1516,6 +1517,89 @@ describe('NavigationService', () => {
       expect(data.items[3].label).toBe('Regular');
     });
 
+    describe('node category with children', () => {
+      const buildPathData = (nodes: Node[]): PathData => ({
+        selectedNode: undefined,
+        selectedNodeChildren: nodes,
+        nodesInPath: [],
+        rootNodes: nodes,
+        pathParams: {},
+        matchedPath: ''
+      });
+
+      beforeEach(() => {
+        luigiMock.i18n = jest.fn().mockReturnValue({ getTranslation: (key: string) => key });
+      });
+
+      it('creates a category so it is included in generated data', async () => {
+        const target: Node = {
+          pathSegment: 'alert17',
+          label: 'Alert 17',
+          category: { id: 'cat', label: 'Cat', navigateOnClick: true },
+          children: []
+        };
+        const sibling: Node = { pathSegment: 'alert18', label: 'Alert 18', category: 'cat', children: [] };
+        const nodes = [target, sibling];
+
+        const data = await navigationService.buildNavItems(nodes, undefined, buildPathData(nodes));
+
+        expect(data.items?.length).toEqual(1);
+        expect(data.items[0].category?.nodes?.length).toEqual(2);
+      });
+
+      it('cuts a labelless target so it is not included in generated data', async () => {
+        const target: Node = {
+          pathSegment: 'alert17',
+          category: { id: 'cat', label: 'Cat', navigateOnClick: true },
+          children: []
+        };
+        const sibling: Node = { pathSegment: 'alert18', label: 'Alert 18', category: 'cat', children: [] };
+        const nodes = [target, sibling];
+
+        const data = await navigationService.buildNavItems(nodes, undefined, buildPathData(nodes));
+
+        const catNodes = data.items[0].category?.nodes ?? [];
+        const targetItem = catNodes.find((n: any) => n.node?.pathSegment === 'alert17');
+        expect(catNodes?.length).toEqual(1);
+        expect(targetItem).toBeUndefined();
+      });
+
+      it('cuts a hidden target so it is not included in generated data', async () => {
+        const target: Node = {
+          pathSegment: 'alert17',
+          label: 'Alert 17',
+          hideFromNav: true,
+          category: { id: 'cat', label: 'Cat', navigateOnClick: true },
+          children: []
+        };
+        const sibling: Node = { pathSegment: 'alert18', label: 'Alert 18', category: 'cat', children: [] };
+        const nodes = [target, sibling];
+
+        const data = await navigationService.buildNavItems(nodes, undefined, buildPathData(nodes));
+
+        const catNodes = data.items[0].category?.nodes ?? [];
+        const targetItem = catNodes.find((n: any) => n.node?.pathSegment === 'alert17');
+        expect(catNodes?.length).toEqual(1);
+        expect(targetItem).toBeUndefined();
+      });
+
+      it('cuts an empty category so it is not included in generated data', async () => {
+        const target: Node = {
+          pathSegment: 'alert17',
+          label: 'Alert 17',
+          hideFromNav: true,
+          category: { id: 'cat', label: 'Cat', navigateOnClick: true },
+          children: []
+        };
+        const sibling: Node = { pathSegment: 'alert18', category: 'cat', children: [] };
+        const nodes = [target, sibling];
+
+        const data = await navigationService.buildNavItems(nodes, undefined, buildPathData(nodes));
+
+        expect(data.items?.length).toEqual(0);
+      });
+    });
+
     describe('navigateOnClick target resolution', () => {
       const buildPathData = (nodes: Node[]): PathData => ({
         selectedNode: undefined,
@@ -1533,6 +1617,7 @@ describe('NavigationService', () => {
       it('flags the category-declaring node as navigateOnClick target when navigateOnClick is true', async () => {
         const target: Node = {
           pathSegment: 'alert17',
+          label: 'Alert 17',
           category: { id: 'cat', label: 'Cat', navigateOnClick: true },
           children: []
         };
@@ -1546,23 +1631,6 @@ describe('NavigationService', () => {
         const siblingItem = catNodes.find((n: any) => n.node?.pathSegment === 'alert18');
         expect(targetItem?.navigateOnClick).toBe(true);
         expect(siblingItem?.navigateOnClick).toBeUndefined();
-      });
-
-      it('flags a labelless navigateOnClick target so the renderer can hide it from the dropdown', async () => {
-        const target: Node = {
-          pathSegment: 'alert17',
-          category: { id: 'cat', label: 'Cat', navigateOnClick: true },
-          children: []
-        };
-        const sibling: Node = { pathSegment: 'alert18', label: 'Alert 18', category: 'cat', children: [] };
-        const nodes = [target, sibling];
-
-        const data = await navigationService.buildNavItems(nodes, undefined, buildPathData(nodes));
-
-        const catNodes = data.items[0].category?.nodes ?? [];
-        const targetItem = catNodes.find((n: any) => n.node?.pathSegment === 'alert17');
-        expect(targetItem?.navigateOnClick).toBe(true);
-        expect(targetItem?.label).toBeUndefined();
       });
 
       it('keeps a labelled navigateOnClick target visible in the dropdown', async () => {

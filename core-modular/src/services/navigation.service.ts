@@ -418,16 +418,18 @@ export class NavigationService {
           items.push(catNode);
         }
 
-        catNode.category?.nodes?.push({
-          altText: node.altText,
-          externalLink,
-          href: nodeHref,
-          icon: node.icon,
-          label: node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined,
-          node,
-          selected: node === selectedNode,
-          tooltip: node.label ? this.resolveTooltipText(node, node.label) : undefined
-        });
+        if (!node.hideFromNav && node.label) {
+          catNode.category?.nodes?.push({
+            altText: node.altText,
+            externalLink,
+            href: nodeHref,
+            icon: node.icon,
+            label: node.label ? RoutingHelpers.resolveNodeLabel(node, this.luigi) : undefined,
+            node,
+            selected: node === selectedNode,
+            tooltip: node.label ? this.resolveTooltipText(node, node.label) : undefined
+          });
+        }
       } else {
         const navItem = {
           altText: node.altText,
@@ -465,7 +467,7 @@ export class NavigationService {
       }
     });
 
-    return { items };
+    return { items: items.filter((item) => !item.category || item.category?.nodes?.length) };
   }
 
   async getCurrentNode(path: string): Promise<Node | undefined> {
