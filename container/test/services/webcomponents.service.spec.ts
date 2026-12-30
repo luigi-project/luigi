@@ -1,5 +1,5 @@
 import { Events } from '../../src/constants/communication';
-import { ContainerService, containerService } from '../../src/services/container.service';
+import { ContainerService } from '../../src/services/container.service';
 import { WebComponentService } from '../../src/services/webcomponents.service';
 import * as helperFunctions from '../../src/services/web-component-helpers';
 
@@ -989,7 +989,29 @@ describe('createClientAPI', () => {
     expect(dispatchEventSpy).toHaveBeenCalledWith(Events.ADD_NODE_PARAMS_REQUEST, {
       params,
       data: params,
-      keepBrowserHistory
+      keepBrowserHistory,
+      preventLuigiConfigUpdate: false
+    });
+  });
+
+  it('test addNodeParams isSpecial FALSE with preventLuigiConfigUpdate', () => {
+    // mock and spy on functions
+    service.containerService.dispatch = jest.fn();
+    const dispatchEventSpy = jest.spyOn(service, 'dispatchLuigiEvent');
+    const params = { luigi: 'rocks' };
+    const keepBrowserHistory = true;
+    const preventLuigiConfigUpdate = true;
+
+    // act
+    const clientAPI = service.createClientAPI(undefined, 'nodeId', 'wc_id', 'component', false);
+    clientAPI.addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate);
+
+    // assert
+    expect(dispatchEventSpy).toHaveBeenCalledWith(Events.ADD_NODE_PARAMS_REQUEST, {
+      params,
+      data: params,
+      keepBrowserHistory,
+      preventLuigiConfigUpdate
     });
   });
 
@@ -1161,6 +1183,26 @@ describe('createClientAPI', () => {
       data: params,
       keepBrowserHistory,
       preventLuigiConfigUpdate: false
+    });
+  });
+
+  it('test addCoreSearchParams with preventLuigiConfigUpdate', () => {
+    // mock and spy on functions
+    service.containerService.dispatch = jest.fn();
+    const dispatchEventSpy = jest.spyOn(service, 'dispatchLuigiEvent');
+    const params = { luigi: 'rocks' };
+    const keepBrowserHistory = true;
+    const preventLuigiConfigUpdate = true;
+
+    // act
+    const clientAPI = service.createClientAPI(undefined, 'nodeId', 'wc_id', 'component', false);
+    clientAPI.addCoreSearchParams(params, keepBrowserHistory, preventLuigiConfigUpdate);
+
+    // assert
+    expect(dispatchEventSpy).toHaveBeenCalledWith(Events.ADD_SEARCH_PARAMS_REQUEST, {
+      data: params,
+      keepBrowserHistory,
+      preventLuigiConfigUpdate
     });
   });
 

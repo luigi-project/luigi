@@ -6,7 +6,7 @@ If you are new to Luigi, read the [Getting started guide](getting-started
 
 Luigi Core enables you to create web applications with an easily configurable and consistent user interface.
 
-[Installation](application-setup.md) shows you the first steps to prepare your application for development.
+The [Getting started guide](getting-started.md) introduces Luigi Core and links to example applications with installation instructions.
 
 ### Configuration
 

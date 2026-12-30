@@ -1,5 +1,5 @@
 import { LuigiElement } from '../../../client/src/luigi-element';
-import { LuigiConfig, LuigiI18N, LuigiUX } from '../../src/core-api';
+import { LuigiConfig, LuigiI18N, LuigiUX, LuigiRouting } from '../../src/core-api';
 import { WebComponentService } from '../../src/services/web-components';
 import { DefaultCompoundRenderer } from '../../src/utilities/helpers/web-component-helpers';
 
@@ -42,10 +42,11 @@ describe('WebComponentService', function () {
     const sb = sinon.createSandbox();
     let container;
     let itemPlaceholder;
+    let addNodeParamsSpy;
     const extendedContext = { context: { someValue: true } };
 
     beforeEach(() => {
-      window.Luigi = {
+      global.window.Luigi = {
         navigation: () => {
           return new Object({
             mockValue: 'mock',
@@ -55,17 +56,23 @@ describe('WebComponentService', function () {
           });
         },
         ux: () => LuigiUX,
-        i18n: () => LuigiI18N
+        i18n: () => LuigiI18N,
+        routing: () => LuigiRouting,
+        _store: {
+          update: () => {}
+        }
       };
 
       sb.stub(window, 'postMessage');
+      addNodeParamsSpy = sinon.spy(global.window.Luigi.routing(), 'addNodeParams');
       container = document.createElement('div');
       itemPlaceholder = document.createElement('div');
     });
 
     afterEach(() => {
       sb.restore();
-      delete window.Luigi;
+      addNodeParamsSpy.restore();
+      delete global.window.Luigi;
     });
 
     it('check dom injection abort if container not attached', () => {
@@ -88,6 +95,32 @@ describe('WebComponentService', function () {
       expect(expectedCmp.LuigiClient.getCurrentLocale()).to.equal(window.Luigi.i18n().getCurrentLocale());
       expect(expectedCmp.LuigiClient.getCurrentLocale).to.be.a('function');
       expect(expectedCmp.LuigiClient.publishEvent).to.be.a('function');
+    });
+
+    it('check addNodeParams in WC client API', () => {
+      container.appendChild(itemPlaceholder);
+      WebComponentService.attachWC('div', itemPlaceholder, container, extendedContext);
+
+      const expectedCmp = container.children[0];
+
+      expect(expectedCmp.LuigiClient).to.have.property('addNodeParams');
+      expect(expectedCmp.LuigiClient.addNodeParams).to.be.a('function');
+      expectedCmp.LuigiClient.addNodeParams({}, false);
+      sinon.assert.calledOnce(addNodeParamsSpy);
+      sinon.assert.calledWith(addNodeParamsSpy, {}, false, false);
+    });
+
+    it('check addNodeParams in WC client API with preventLuigiConfigUpdate', () => {
+      container.appendChild(itemPlaceholder);
+      WebComponentService.attachWC('div', itemPlaceholder, container, extendedContext);
+
+      const expectedCmp = container.children[0];
+
+      expect(expectedCmp.LuigiClient).to.have.property('addNodeParams');
+      expect(expectedCmp.LuigiClient.addNodeParams).to.be.a('function');
+      expectedCmp.LuigiClient.addNodeParams({}, false, true);
+      sinon.assert.calledOnce(addNodeParamsSpy);
+      sinon.assert.calledWith(addNodeParamsSpy, {}, false, true);
     });
 
     it.each(['main', undefined])('check showing a loading indicator in UX manager', async (context) => {

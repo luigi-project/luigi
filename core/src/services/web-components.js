@@ -142,16 +142,16 @@ class WebComponentSvcClass {
         };
         return RoutingHelpers.prepareSearchParamsForClient(node);
       },
-      addCoreSearchParams(searchParams, keepBrowserHistory = true, preventLuigiConfigUpdate = false) {
+      addCoreSearchParams: (searchParams, keepBrowserHistory = true, preventLuigiConfigUpdate = false) => {
         const node = {
           clientPermissions: wc.extendedContext.clientPermissions
         };
         RoutingHelpers.addSearchParamsFromClient(node, searchParams, keepBrowserHistory, preventLuigiConfigUpdate);
       },
       getClientPermissions: () => (wc.extendedContext?.clientPermissions ? wc.extendedContext.clientPermissions : {}),
-      addNodeParams: (params, keepBrowserHistory) => {
+      addNodeParams: (params, keepBrowserHistory, preventLuigiConfigUpdate = false) => {
         if (!isSpecialMf) {
-          window.Luigi.routing().addNodeParams(params, keepBrowserHistory);
+          window.Luigi.routing().addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate);
         }
       },
       getNodeParams: (shouldDesanitise) => {

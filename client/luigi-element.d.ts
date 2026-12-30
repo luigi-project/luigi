@@ -539,9 +539,10 @@ export interface LuigiClient {
    * Sets node parameters in Luigi Core. The parameters will be added to the URL.
    * @param {Object} params
    * @param {boolean} keepBrowserHistory
+   * @param {boolean} preventLuigiConfigUpdate (optional) If true, the configChanged function will not be triggered (since NEXTRELEASE). By default it is set to `false`.
    * @memberof LuigiClient
    */
-  addNodeParams: (params: Object, keepBrowserHistory: boolean) => void;
+  addNodeParams: (params: Object, keepBrowserHistory: boolean, preventLuigiConfigUpdate?: boolean) => void;
   /**
    * Returns the node parameters of the active URL.
    * Node parameters are defined like URL query parameters but with a specific prefix allowing Luigi to pass them to the micro frontend view. The default prefix is **~** and you can use it in the following way: `https://my.luigi.app/home/products?~sort=asc&~page=3`.
@@ -568,7 +569,7 @@ export interface LuigiClient {
    * Sends search query parameters to Luigi Core. If it is allowed on node level it will be added to the URL.
    * @param {Object} searchParams
    * @param {boolean} keepBrowserHistory
-   * @param {boolean} preventLuigiConfigUpdate If true, the configChanged function will be triggered (since 2.29.0). By default it is set to `false`.
+   * @param {boolean} preventLuigiConfigUpdate (optional) If true, the configChanged function will not be triggered (since 2.29.0). By default it is set to `false`.
    * @memberof LuigiClient
    */
   addCoreSearchParams: (searchParams: Object, keepBrowserHistory: boolean, preventLuigiConfigUpdate?: boolean) => void;

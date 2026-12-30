@@ -146,6 +146,18 @@ describe('Routing', () => {
       expect(configChangedSpy).toHaveBeenCalled();
     });
 
+    it('adds prefixed node params via standard search and does not notify via configChanged', () => {
+      luigiMock.getConfigValue.mockImplementation((key: string) => {
+        if (key === 'routing.useHashRouting') return false;
+        if (key === 'routing.nodeParamPrefix') return '~';
+        return undefined;
+      });
+      routing.addNodeParams({ id: '42' }, false, true);
+      // URLSearchParams encodes `~` as %7E in the serialized form.
+      expect(decodeURIComponent(location.search)).toContain('~id=42');
+      expect(configChangedSpy).not.toHaveBeenCalled();
+    });
+
     it('emits a hashchange event when hash routing is enabled', () => {
       useHashRouting = true;
       luigiMock.getConfigValue.mockImplementation((key: string) => {

@@ -289,6 +289,17 @@ describe('Luigi routing', function () {
       LuigiRouting.addNodeParams({ foo: undefined }, false);
       sinon.assert.calledWithExactly(window.history.replaceState, window.state, '', 'http://some.url.de/');
     });
+
+    it('add node Params and preventLuigiConfigUpdate', () => {
+      window.state = {};
+      LuigiConfig.configChanged = sinon.spy();
+      locationSpy.mockImplementation(() => {
+        return new URL('http://some.url.de');
+      });
+      LuigiRouting.addNodeParams({ foo: 'bar' }, true, true);
+      sinon.assert.calledWithExactly(window.history.pushState, window.state, '', 'http://some.url.de/?%7Efoo=bar');
+      sinon.assert.neverCalledWith(LuigiConfig.configChanged);
+    });
   });
 
   describe('Anchor without hash routing', () => {

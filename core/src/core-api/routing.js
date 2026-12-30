@@ -48,7 +48,7 @@ class LuigiRouting {
    * @since 1.16.1
    * @param {Object} params
    * @param {boolean} keepBrowserHistory
-   * @param {boolean} preventLuigiConfigUpdate - If true, the configChanged function will be triggered (since 2.29.0). By default it is set to `false`.
+   * @param {boolean} preventLuigiConfigUpdate - If true, the configChanged function will not be triggered (since 2.29.0). By default it is set to `false`.
    * @example
    * Luigi.routing().addSearchParams({luigi:'rocks', mario:undefined}, false);
    */
@@ -70,7 +70,7 @@ class LuigiRouting {
     }
   }
 
-  addNodeParams(params, keepBrowserHistory) {
+  addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate = false) {
     if (!GenericHelpers.isObject(params)) {
       console.log('Params argument must be an object');
       return;
@@ -85,7 +85,9 @@ class LuigiRouting {
     }
 
     this.handleBrowserHistory(keepBrowserHistory, url);
-    LuigiConfig.configChanged();
+    if (!preventLuigiConfigUpdate) {
+      LuigiConfig.configChanged();
+    }
   }
 
   sanitizeUrl(url) {

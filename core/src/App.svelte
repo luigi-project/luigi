@@ -1723,8 +1723,8 @@
       if ('luigi.addNodeParams' === e.data.msg) {
         if (isSpecialIframe) return;
 
-        const { data, keepBrowserHistory } = e.data;
-        LuigiRouting.addNodeParams(data, keepBrowserHistory);
+        const { data, keepBrowserHistory, preventLuigiConfigUpdate } = e.data;
+        LuigiRouting.addNodeParams(data, keepBrowserHistory, preventLuigiConfigUpdate);
       }
 
       if ('luigi.setAnchor' === e.data.msg) {

@@ -18,7 +18,7 @@ meta -->
 
 This document contains the following sections:
 * [Overview](#overview)
-* [Quick setup](#quick-setup)
+* [Installation](#installation)
 * [Examples](#examples)
 * [How to obtain support](#how-to-obtain-support)
 
@@ -61,11 +61,11 @@ Luigi consists of two main parts:
 * [API](luigi-client-api.md)  - diverse API functions which can be used on the micro frontend side.
 * [Communication](communication.md)  - sending messages between the micro frontend and the main application (Luigi Core module).
 
-## Quick setup
+## Installation
 
 ### Luigi Core
 
-You can find Luigi setup examples for different frameworks [here](application-setup.md). 
+To get started with Luigi Core, explore the [examples below](#examples). For framework-specific applications, follow the installation instructions in each ["Hello World" example's README](#hello-world-examples).
 
 ### Luigi Client
 
@@ -166,16 +166,6 @@ In the **Examples** section of our documentation, you can find links to several 
 * [NextJS](https://github.com/luigi-project/luigi/tree/main/core/examples/luigi-example-next)
 
 You can install them by following the instructions in the `README` file of each example.
-
-### Luigi shopping app (tutorial)
-
-Our [tutorial](https://developers.sap.com/group.luigi-app.html) on how to create a React and UI5 web-shopping application is intended for beginners, but it still delves deeper into Luigi's functions. It covers topics such as:
-- how to create a Luigi app from scratch
-- how to use the Luigi Core and Client APIs
-- how to create a micro frontend
-- how to add localization to your app and display it in multiple languages
-
-Alternatively, the tutorial app can be installed directly by following the `README` file of [this GitHub repository](https://github.com/SAP-samples/luigi-micro-frontend-application).
 
 ### e2e example
 

@@ -180,8 +180,12 @@ export const CommunicationModule = {
       UXModule.handleDirtyStatusRequest(payload?.dirty ?? false, containerElement);
     });
     addListener(Events.ADD_NODE_PARAMS_REQUEST, (event: LuigiEvent) => {
-      const payload = event.payload as { data: Record<string, string>; keepBrowserHistory: boolean };
-      luigi.routing().addNodeParams(payload.data, payload.keepBrowserHistory);
+      const payload = event.payload as {
+        data: Record<string, string>;
+        keepBrowserHistory: boolean;
+        preventLuigiConfigUpdate: boolean;
+      };
+      luigi.routing().addNodeParams(payload.data, payload.keepBrowserHistory, payload.preventLuigiConfigUpdate);
     });
     addListener(Events.COLLAPSE_LEFT_NAV_REQUEST, (event: LuigiEvent) => {
       const payload = event.payload as { state: boolean };

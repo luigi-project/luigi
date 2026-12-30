@@ -47,8 +47,8 @@ class LuigiClient {
   getContext() {
     return lifecycleManager.getContext();
   }
-  addNodeParams(params, keepBrowserHistory) {
-    return lifecycleManager.addNodeParams(params, keepBrowserHistory);
+  addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate) {
+    return lifecycleManager.addNodeParams(params, keepBrowserHistory, preventLuigiConfigUpdate);
   }
   getNodeParams(shouldDesanitise) {
     return lifecycleManager.getNodeParams(shouldDesanitise);
